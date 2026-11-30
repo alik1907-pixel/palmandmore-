@@ -45,8 +45,19 @@ Her oturumun başında bu dosyayı ve `docs/YAPILACAKLAR.md`'yi oku.
 - `docs/TASARIM.md` jetonlarını kullan; sabit renk yazma. Giyildi = yeşil `worn`, Deneme = mor `tryon` — başka anlamda kullanma.
 - Tüm metinler i18n anahtarıyla (TR + EN); sabit metin yazma.
 
+## Komutlar
+- `npm run check` — tür kontrolü + lint + birim testleri (her commit öncesi).
+- `npm run db:start` / `npm run db:reset` / `npm run db:test` — yerel Supabase ve pgTAP RLS testleri (Docker gerekir).
+- Paket ekleme: her zaman `npx expo install <paket>`. Expo belgeleri: https://docs.expo.dev/llms.txt (`.md` ekleyerek oku).
+- Testler: `src/**/__tests__/`, gezinme testleri kök `__tests__/` (src/app içine test koyma — rota olur).
+
 ## Ortam notları
-- Bulut oturumunun ağı kısıtlı (npm açık; expo.dev, supabase.com, fashn.ai kapalıydı — 11 Kasım 2026). Erişim gerekince kullanıcıdan onay iste.
+- Bulut oturumunun ağı kısıtlı: npm, docs.expo.dev, Docker Hub, GitHub açık; expo.dev/api.expo.dev, supabase.com,
+  fashn.ai ve Amazon ECR kapalı (30 Kasım 2026). Erişim gerekince kullanıcıdan onay iste.
+- Docker daemon kendiliğinden çalışmıyor: `dockerd` arka planda başlatılır. Yerel Supabase için
+  `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io` gerekli.
+- Kullanıcının bilgisayarına bağlantı yok; kullanıcı bağlarsa (Claude masaüstü uygulaması / Remote Control) kullanılabilir.
 
 ## Durum
-- Aşama 0 dokümanları yazıldı, kullanıcı onayı ve PRD §8 soru cevapları bekleniyor.
+- Aşama 0 bitti. Kullanıcı "her şeyi sen yap" dedi: PRD §8 soru 3–16'da öneriler karar oldu; soru 1–2 açık.
+- Aşama 1 kodu bitti (testler yeşil); telefona kurulum için Expo hesabı + expo.dev ağ erişimi bekleniyor.

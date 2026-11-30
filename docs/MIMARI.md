@@ -27,8 +27,15 @@
 `metro.config.js`, `package.json`, `tsconfig.json` — hepsi **boş (0 bayt)**. Aşama 1'de doldurulacak;
 `firestore.indexes.json` Firebase kullanmadığımız için silinecek.
 
-**Expo sürümü:** Aramalarda en güncel kararlı sürüm SDK 57 (React Native 0.86) görünüyor, SDK 58 belgeleri de
-yayında. Aşama 1'de `create-expo-app` ile o gün en güncel kararlı sürümü kuracağım ve CLAUDE.md'ye yazacağım.
+**Expo sürümü (Aşama 1, 30 Kasım 2026):** npm'deki `latest` etiketi **Expo SDK 58.1.0**; proje bununla kuruldu
+(React Native 0.88.1, React 19.3.0, TypeScript 6.0, Expo Router 58). Paketler her zaman `npx expo install` ile eklenir
+ki SDK ile uyumlu sürüm gelsin.
+
+**Uygulama kimliği:** `com.palmandmore.kabin` (iOS bundle ID ve Android paket adı). Mağazaya ilk yüklemeden sonra
+değiştirilemez; o zamana kadar değiştirmek serbest.
+
+**Yerel geliştirme:** Supabase CLI (npm `supabase` paketi, 3.4) + Docker. Bu bulut ortamında Amazon'un görüntü
+deposu kapalı olduğu için yerel Supabase `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io` ile Docker Hub'dan çalıştırılıyor.
 
 **Önemli kısıt:** Paylaş menüsü (share extension) ve AdMob yerel modül gerektirir, **Expo Go uygulamasında çalışmaz**.
 Telefonunda test için "geliştirme derlemesi" (development build: Expo Go yerine sadece bizim uygulamamıza özel

@@ -5,7 +5,7 @@
 >
 > Durum işaretleri: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti · `(SEN)` senin yapman gereken
 
-## Aşama 0 — Planlama (kod yok) `[~]` onay bekliyor
+## Aşama 0 — Planlama (kod yok) `[x]`
 
 - [x] docs/PRD.md — ürün tanımı, ekran ekran akışlar, açık sorular
 - [x] docs/MIMARI.md — mimari, veri modeli, RLS, AI sağlayıcı karşılaştırması
@@ -14,19 +14,24 @@
 - [x] docs/YAPILACAKLAR.md — bu dosya
 - [x] docs/BENIM_ISLERIM.md — hesaplar, ücretler, sıra
 - [x] CLAUDE.md — proje kuralları
-- [ ] (SEN) Dokümanları oku, PRD §8'deki 16 soruyu cevapla, onay ver
+- [x] Ürün sahibi "her şeyi sen yap" dedi (30 Kasım 2026): 3–16. sorularda öneriler karar olarak kabul edildi
+- [ ] (SEN) PRD §8 soru 1 (telefon türü) ve soru 2 (şahıs/şirket) — sadece sen bilebilirsin
 
-## Aşama 1 — İskelet ve telefonda ilk açılış
+## Aşama 1 — İskelet ve telefonda ilk açılış `[~]` kod bitti, telefona kurulum bekliyor
 
 Hedef: Telefonunda açılan, TR/EN boş ekranlar ve alt sekmelerden oluşan uygulama.
-- [ ] Expo projesi (güncel kararlı SDK, TypeScript, Expo Router); boş dosyaları doldur, `firestore.indexes.json` sil
-- [ ] Tasarım jetonları (renk, yazı tipi, boşluk), açık/koyu tema, temel bileşenler (Button, TextField, LabelBadge…)
-- [ ] i18n altyapısı (TR/EN), cihaz diline göre başlangıç; eksik çeviri testi
-- [ ] Alt sekme çubuğu + boş ekranlar (Akış, Hangisi?, Ekle, Tema, Profil)
-- [ ] Supabase yerel geliştirme kurulumu, ilk migration (sadece `profiles` iskeleti)
-- [ ] ESLint, Prettier, Jest; GitHub Actions'ta test çalıştırma
-- [ ] Geliştirme derlemesi (Android APK / iPhone için Apple hesabıyla) ve telefona kurulum tarifi
-- [ ] (SEN) Expo hesabı, Supabase hesabı; telefona kurulum ve test
+- [x] Expo projesi (SDK 58.1, React Native 0.88.1, TypeScript, Expo Router `src/app`); boş dosyalar dolduruldu, Firebase dosyası silindi
+- [x] Tasarım jetonları, açık/koyu tema, temel bileşenler (AppText, Button, LabelBadge, EmptyState, Screen)
+- [ ] TextField, BottomSheet vb. diğer bileşenler — ilk kullanıldıkları aşamada (Aşama 2+)
+- [x] i18n altyapısı (TR/EN), cihaz diline göre başlangıç, profilde dil değiştirme (şimdilik kalıcı değil — Aşama 2'de profile kaydedilecek)
+- [x] Alt sekme çubuğu + boş ekranlar (Akış, Hangisi?, Ekle, Tema, Profil); boş ekranlar hangi aşamada dolacağını açıkça yazıyor
+- [x] Geçici uygulama simgesi ve açılış ekranı
+- [x] Supabase yerel kurulum (Docker), ilk migration: `profiles` + RLS + 12 pgTAP testi
+- [x] ESLint, Jest (55 test), tür kontrolü; GitHub Actions'ta uygulama + veritabanı testleri
+- [x] Android ve iOS paketleri çevrimdışı derleniyor (`expo export`); web sürümünde ekran görüntüleriyle gözle kontrol
+- [ ] Prettier (kod biçimlendirici) — ertelendi, gerek görülmedi; ESLint yeterli
+- [ ] Telefona kurulabilir derleme (Expo bulut derlemesi) — Expo hesabı + bu ortamın expo.dev erişimi gerekiyor
+- [ ] (SEN) Telefon türünü söyle, Expo hesabı aç (adım adım tarif edilecek), telefona kur ve test et
 
 ## Aşama 2 — Kayıt, giriş, 18+, profil, rıza, hesap silme
 

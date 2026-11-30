@@ -238,9 +238,11 @@ Ayrıntılar: MIMARI.md §9 ve YAPILACAKLAR.md "Yayın öncesi kontrol listesi".
 - Reklam: ödüllü reklam isteğe bağlıdır, zorla gösterilmez; çocuklara yönelik değil.
 - AI içeriği açıkça etiketlenir.
 
-## 8. Açık sorular (onayını bekleyenler)
+## 8. Kararlar ve açık sorular
 
-Her soruda önerim **kalın**. Cevap verdiğinde bu bölümü "Kararlar" olarak güncelleyeceğim.
+**30 Kasım 2026 kararı:** Ürün sahibi "her şeyi sen yap" dedi. Bu nedenle **3–16 numaralı sorularda kalın
+yazılı öneriler karar olarak kabul edildi**; ürün sahibi istediği zaman değiştirebilir. **1 ve 2 numaralı sorular
+hâlâ açık**, çünkü bunları sadece ürün sahibi bilebilir (telefon türü, şahıs/şirket durumu).
 
 1. **Test telefonun iPhone mu Android mi?** iPhone ise Apple geliştirici hesabı (99 $/yıl) en baştan gerekir.
 2. **Hesaplar şirket adına mı şahsın adına mı açılacak?** Şahıs Google Play hesabında "12 test kullanıcısı / 14 gün" kuralı var; şirket hesabı bundan muaf ama D-U-N-S numarası gerekir. **Öneri: şirketin varsa şirket adına.**

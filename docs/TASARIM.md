@@ -21,16 +21,20 @@ açık ve koyu tema desteklenir.
 | `ink` | `#161412` | `#F5F1EA` | Ana metin |
 | `inkMuted` | `#6B645B` | `#A39B90` | İkincil metin |
 | `border` | `#E4DDD2` | `#34302B` | Ayraçlar |
-| `primary` | `#E2553F` (kabin perdesi kiremit) | `#F06A53` | Ana eylem düğmeleri, seçili sekme |
-| `onPrimary` | `#FFFFFF` | `#FFFFFF` | Ana düğme üzerindeki metin |
-| `worn` | `#1E8A5A` (yeşil) | `#3FBF84` | **Giyildi** etiketi — sadece bu anlamda |
+| `primary` | `#C2412D` (kabin perdesi kiremit) | `#F06A53` | Ana eylem düğmeleri, seçili sekme |
+| `onPrimary` | `#FFFFFF` | `#121110` | Ana düğme üzerindeki metin |
+| `worn` | `#17784D` (yeşil) | `#3FBF84` | **Giyildi** etiketi — sadece bu anlamda |
+| `onWorn` | `#FFFFFF` | `#121110` | Giyildi rozeti üzerindeki metin |
 | `tryon` | `#6C4CF0` (mor) | `#9479FF` | **Deneme / AI** etiketi, deneme hakkı rozeti — sadece bu anlamda |
+| `onTryon` | `#FFFFFF` | `#121110` | Deneme rozeti üzerindeki metin |
 | `streak` | `#F59E0B` | `#FBBF24` | Seri alevi |
 | `danger` | `#C62828` | `#EF5350` | Sil, şikayet onayı |
 | `overlay` | `rgba(22,20,18,0.55)` | `rgba(0,0,0,0.6)` | Görsel üstü rozet zemini |
 
-Erişilebilirlik: tüm metin/zemin çiftleri en az WCAG AA (4.5:1) kontrastta olacak; Aşama 1'de otomatik test
-ile doğrulanacak, tutmayan ton koyulaştırılacak.
+Erişilebilirlik: tüm metin/zemin çiftleri en az WCAG AA (4.5:1) kontrastta; `src/theme/__tests__/contrast.test.ts`
+her test çalışmasında bunu doğrular. Aşama 1'de test, ilk taslaktaki kiremit (`#E2553F`, beyaz metinle 3.75:1) ve
+yeşilin (`#1E8A5A`, 4.34:1) yetersiz olduğunu gösterdi; ikisi koyulaştırıldı. Koyu temada renkli rozet ve düğmelerin
+üzerindeki metin koyu renk yapıldı.
 
 ## 3. Tipografi
 
@@ -143,5 +147,6 @@ Bende Dene = `shirt` + `sparkles`, Seri = `flame`, Şikayet = `flag`, Engelle = 
 
 ## 10. Logo ve uygulama simgesi
 
-Aşama 1'de geçici bir simge (kiremit zemin üzerinde beyaz, perdeli kabin silüeti) üreteceğim. **Bu geçicidir**;
+Aşama 1'de geçici bir simge üretildi (kiremit zemin üzerinde beyaz perde rayı, iki perde kanadı ve askı;
+`assets/`). **Bu geçicidir**;
 mağaza öncesi profesyonel bir tasarımcıdan logo almanı öneririm (bkz. BENIM_ISLERIM.md).
