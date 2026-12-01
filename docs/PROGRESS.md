@@ -42,12 +42,13 @@ Kod, içerik, mağaza materyali ve yayın paketi hazır. Kalan işlerin hepsi ya
 - [ ] Ek mediation ağları: AdMob paneli + adaptör bağımlılığı (sonra).
 
 ## M6 — Kalite: TAMAM (cihaz ölçümleri hariç)
-- 24 otomatik test yeşil (50 bölüm + banka örneklemi + aynalıları uzman tarafından çözülüyor, ayna yansıması, görev/mağaza ekonomisi, çeviri, Firebase kapısı, yazı sığdırma): replay determinizmi, kurallar, 15 bölüm + günlük havuz örneklemi çözülebilir, profil/seri kuralları, i18n tamlığı, yapılandırma.
+- 31 otomatik test yeşil (kayan diken, yukarı rüzgâr, jeton tekrar determinizmi, hediye/seri koruyucu dahil) (50 bölüm + banka örneklemi + aynalıları uzman tarafından çözülüyor, ayna yansıması, görev/mağaza ekonomisi, çeviri, Firebase kapısı, yazı sığdırma): replay determinizmi, kurallar, 15 bölüm + günlük havuz örneklemi çözülebilir, profil/seri kuralları, i18n tamlığı, yapılandırma.
 - Uçtan uca arayüz öz-testi (`-- selftest`) yeşil, çıkışta sızıntı yok (hediye paneli dahil).
 - **Fuzz (D30):** 700+ rastgele eylem (dokunuş, uzun basma, buton, geri) → 0 motor hatası (ilk koşuda bulunan çizim hatası düzeltildi).
-- **Soak (D30):** bot art arda 60 bölüm oynarken bellek ~52 MB sabit, yetim düğüm 0.
+- **Soak (D30):** bot 1–18 ve yeni bankadan 51–69 bölümlerini art arda oynarken bellek 52–53 MB sabit, yetim düğüm 0.
+- Yeni banka doğrulaması (51–75, 8 karma bot): hepsi çözülebilir, kazanma %12–100 (dalga), tanıtım bölümleri 51 %75, 57 %88.
 - Android davranışları: geri tuşu, arka plana atılınca basılı tutmanın bırakılması, çoklu parmak, atomik kayıt.
-- AAB 57 MB (iki mimari; cihaz başına ~25–30 MB indirme, tahmin).
+- AAB 83 MB (arm64 + armv7 + x86_64; Play cihaza göre böler, telefon başına indirme ~25–30 MB, tahmin).
 - [ ] adb ölçümleri (soğuk açılış, monkey, bellek), Android Vitals: telefon + Play ön lansman raporu gerekiyor.
 
 ## M7 — Mağaza ve politika: HAZIR (yükleme yapımcıda)
