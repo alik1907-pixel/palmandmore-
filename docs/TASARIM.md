@@ -138,6 +138,12 @@ Bende Dene = `shirt` + `sparkles`, Seri = `flame`, Şikayet = `flag`, Engelle = 
 | 38 | Yönetici: moderasyon kuyruğu | Yönetici |
 | 39 | Yönetici: tema takvimi | Yönetici |
 | 40 | Yönetici: sistem ayarları ve maliyet | Yönetici |
+| 41 | Stüdyo: video "Döndür" (bekleme + oynatıcı) | Deneme |
+| 42 | Stüdyo: 3D görüntüleyici (beta, parmakla çevir) | Deneme |
+| 43 | İkiz: isteğe bağlı arka fotoğraf | İkiz |
+
+Stüdyo ekranlarında **Deneme** (mor `tryon`) rozeti her zaman görünür; stüdyo hakkı rozeti de mor (`tryon`) olur
+çünkü AI hakkıdır. 3D görüntüleyicide "Beta — arka taraf AI tahminidir" notu sabittir.
 
 ## 9. Metin tonu
 

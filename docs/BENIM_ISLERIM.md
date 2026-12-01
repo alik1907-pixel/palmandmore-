@@ -21,6 +21,7 @@
 | 6 | **OpenAI hesabı** (platform.openai.com) | Moderasyon ücretsiz | Aşama 3 | Fotoğraf ve metin moderasyonu |
 | 7 | **FASHN hesabı** (fashn.ai, API) | Ön ödemeli kredi: başlangıç için ~20–50 $ | Aşama 4 | Ana AI deneme sağlayıcısı. **Otomatik yükleme kapalı** olacak |
 | 8 | **Google AI Studio / Gemini API** | Kullandıkça (~5–20 $ test için) + **bütçe sınırı** | Aşama 4 | Yedek AI sağlayıcısı ve kör test |
+| 8b | **Video ve 3D sağlayıcı hesapları** (kör testten sonra seçilecek; adaylar MIMARI.md §6.3) | Ön ödemeli ~15–30 $ test; **otomatik yükleme kapalı** | Aşama 4B | Hareketli video "Döndür" ve 3D model |
 | 9 | **Google Cloud projesi** (Safe Browsing) | Ücretsiz | Aşama 6 | Zararlı link kontrolü (8 ile aynı Google hesabı olabilir) |
 | 10 | **Satış ortaklığı başvuruları** | Ücretsiz | Aşama 6 (onaylar haftalar sürebilir) | Aşağıdaki listeye bak |
 | 11 | **Firebase projesi** (sadece bildirim anahtarı için) | Ücretsiz | Aşama 9 | Android'de push bildirimi |

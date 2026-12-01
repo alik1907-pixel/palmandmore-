@@ -48,6 +48,7 @@ Hedef: Telefonunda açılan, TR/EN boş ekranlar ve alt sekmelerden oluşan uygu
 
 - [ ] Açık rıza ekranı (vücut fotoğrafı + yurt dışı aktarım), fotoğraf rehberi
 - [ ] Kamera/galeri, kırpma, küçültme, EXIF silme, `bodies` özel kovasına yükleme
+- [ ] İsteğe bağlı arka fotoğraf (video/3D kalitesi için); fotoğraf kalite kontrolü (ışık, poz, tam boy, netlik) + düzeltme önerisi
 - [ ] Sunucu kontrolü: tek kişi, çıplaklık, çözünürlük (OpenAI moderasyon)
 - [ ] Ölçüler ve tercihler formu; beden sistemi dönüşümleri + testleri
 - [ ] RLS testleri: "başkası ikiz fotoğrafımı okuyamaz"
@@ -63,6 +64,19 @@ Hedef: Telefonunda açılan, TR/EN boş ekranlar ve alt sekmelerden oluşan uygu
 - [ ] Kör test aracı: 20 örnek, iki sağlayıcı, isimsiz puanlama ekranı
 - [ ] Testler: hak yarışı (aynı anda 10 istek → sadece 3 hak düşer), iade, bütçe kesmesi
 - [ ] (SEN) FASHN ve Google AI Studio hesapları + az miktarda kredi; kör testi puanla; sağlayıcıya karar ver
+
+## Aşama 4B — Stüdyo: hareketli video ve 3D model (beta) — 1 Aralık 2026 kararıyla eklendi
+
+- [ ] `VideoProvider` / `Model3DProvider` arayüzleri + `mock` + en az 2 gerçek adaptör (video ve 3D için)
+- [ ] Sağlayıcıların veri saklama/eğitim şartlarını resmi sayfadan kontrol et; rıza metnindeki alıcı listesini güncelle
+- [ ] `studio_credit_state` (haftalık hak), `studio_jobs`, `consume_studio_credit` atomik, iade, stüdyo bütçe sigortası
+- [ ] `studio-create` / `studio-status`, önbellek, takılı iş temizleyici, video karelerinde çıktı moderasyonu
+- [ ] Sonuç ekranında **Döndür** ve **3D gör** düğmeleri, bekleme + bildirim, video oynatıcı, 3D görüntüleyici (parmakla çevir)
+- [ ] 3D görüntüleyici: `expo-gl` + three.js ile WebView `<model-viewer>` karşılaştırması, telefonda akıcılık ölçümü
+- [ ] Video filigranı için teknik karar (karar verilene kadar video dışa aktarımı kapalı)
+- [ ] Kör test: 10 örnek × 2–3 sağlayıcı (video ve 3D ayrı), isimsiz puanlama
+- [ ] Testler: haftalık hak yarışı, başkasının deneme işinden üretim reddi, iade, bütçe kesmesi, RLS
+- [ ] (SEN) Video ve 3D sağlayıcı hesapları (kör test sonrası seçilecek) + az miktarda kredi (~15–30 $); kör testi puanla
 
 ## Aşama 5 — Paylaş menüsü ve filigranlı dışa aktarma
 

@@ -61,3 +61,5 @@ Her oturumun başında bu dosyayı ve `docs/YAPILACAKLAR.md`'yi oku.
 ## Durum
 - Aşama 0 bitti. Kullanıcı "her şeyi sen yap" dedi: PRD §8 soru 3–16'da öneriler karar oldu; soru 1–2 açık.
 - Aşama 1 kodu bitti (testler yeşil); telefona kurulum için Expo hesabı + expo.dev ağ erişimi bekleniyor.
+- 1 Aralık 2026: deneme üç katmanlı (fotoğraf + video "Döndür" + 3D model beta), haftalık stüdyo hakkı;
+  PRD §6.4.1, MIMARI §6.3, MALIYET §1.1, YAPILACAKLAR Aşama 4B.

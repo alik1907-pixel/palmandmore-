@@ -23,6 +23,16 @@
 Karşılaştırma için: Google Vertex Try-On ~0,06 $ (emeklilik riski), OpenAI gpt-image-1.5 orta kalite 0,034 $,
 FASHN Try-On Max 0,15–0,375 $ (premium için).
 
+### 1.1 Stüdyo (video / 3D) başı maliyet — 1 Aralık 2026 eklendi
+
+Fiyatlar 1 Aralık 2026 web aramasından; resmi sayfalardan teyit edilecek (MIMARI.md §6.3).
+
+| Kalem | Tahmini maliyet | Not |
+|---|---|---|
+| 5 sn video "Döndür" | **0,20–1,00 $** (WaveSpeed deneme videosu ~0,20 $, Kling ~0,35 $, Veo 3.1 1080p ~1,00 $) | Fotoğraf denemesinin **3–13 katı** |
+| 3D model (dokulu glb) | **~0,30–0,40 $** (Tripo 0,30 $, Seed3D 0,353 $) | |
+| Hesaplamada kullanılan ortalama | **0,35 $ / stüdyo işi** | Kör testten sonra güncellenecek |
+
 ## 2. Kullanım varsayımları
 
 | Varsayım | Değer | Gerekçe |
@@ -31,6 +41,7 @@ FASHN Try-On Max 0,15–0,375 $ (premium için).
 | Tam kombin (2 çağrılı) deneme oranı | %0 (temel), en kötü %30 | Kör testten sonra netleşecek |
 | Gönderi görsel trafiği | kullanıcı başı ayda ~65 MB | 300 küçük görsel + 50 tam görsel |
 | Saklama | Kaydedilmeyen deneme sonuçları 30 gün sonra silinir (öneri) | Depolama ve gizlilik |
+| MAU başına stüdyo işi (video veya 3D) | **2 / ay** (en kötü 4,3 = her hafta herkes kullanır) | Haftada 1 hak; kullanıcıların yaklaşık yarısı kullanır (tahmin) |
 
 ## 3. Aylık tahmini maliyet (FASHN v1.6, MAU başı 10 deneme)
 
@@ -44,8 +55,13 @@ FASHN Try-On Max 0,15–0,375 $ (premium için).
 | Alan adı (~15 $/yıl) | 1 $ | 1 $ | 1 $ |
 | Giriş e-postaları (SMTP servisi) | 0 $ | 0 $ | ~20 $ |
 | Bildirim, moderasyon, hata takibi, Safe Browsing | 0 $ | 0 $ | 0 $ |
-| **Toplam / ay** | **≈ 110 $** | **≈ 805 $** | **≈ 7.615 $** |
-| Kullanıcı başı | 1,10 $ | 0,80 $ | 0,76 $ |
+| **Toplam / ay (sadece fotoğraf deneme)** | **≈ 110 $** | **≈ 805 $** | **≈ 7.615 $** |
+| + Stüdyo: video / 3D (MAU başı 2 × 0,35 $) | 70 $ | 700 $ | 7.000 $ |
+| **Toplam / ay (stüdyo dahil)** | **≈ 180 $** | **≈ 1.505 $** | **≈ 14.615 $** |
+| Kullanıcı başı | 1,80 $ | 1,51 $ | 1,46 $ |
+
+**Dürüst not:** Video ve 3D, AI maliyetini yaklaşık **iki katına** çıkarıyor. Stüdyo hakkını haftada 1 ile sınırlı
+tutmamın ve reklamla kazanılamaz yapmamın nedeni bu. Premium abonelik gelince stüdyo hakkı ücretli plana bağlanabilir.
 
 **Aynı tablo Nano Banana 2.1 ile:** ≈ **75 $ / 455 $ / 4.115 $**.
 **FASHN taahhütlü fiyatla (0,049 $) 10.000 kullanıcıda:** ≈ **5.015 $**.
@@ -76,6 +92,8 @@ Notlar:
 | Sağlayıcı tarafı | Ön ödemeli kredi, otomatik yükleme **kapalı** | Hesapta para biterse sadece deneme durur, fatura şişmez |
 | Google Cloud / OpenAI | Bütçe uyarısı + harcama sınırı | Bulut hesabında sınırsız fatura riski kapatılır |
 | Yeni hesap | ilk 24 saat 1 deneme (öneri) | Çoklu hesapla hak toplamayı caydırır |
+| Stüdyo hakkı (video / 3D) | haftada 1, reklamla kazanılmaz | Tek kullanıcı stüdyoyla en fazla ~1 $/hafta |
+| **Stüdyo günlük bütçe** | **5 $/gün** (genel bütçenin içinde) | Aşılırsa o gün sadece video/3D kapanır, fotoğraf deneme devam eder. Ayda en fazla ~150 $ |
 
 ## 5. Gelir tarafı — dürüst tablo
 
@@ -103,6 +121,7 @@ gelmediğini ölçmek. Gerçek gelir modeli (premium abonelik, sponsorlu tema) M
 | Apple Developer Program | 99 $/yıl | iPhone'da test edeceksen Aşama 1, değilse yayın öncesi |
 | AI kör testi (20 görsel × 2 sağlayıcı) | ~5 $ | Aşama 4 |
 | Geliştirme sırasındaki denemeler | ~20–50 $ AI kredisi | Aşama 4–9 |
+| Video ve 3D kör testi (10 örnek × 2–3 sağlayıcı) | ~15–30 $ | Aşama 4B |
 | Alan adı | ~10–20 $/yıl | Yayın öncesi (gizlilik politikası adresi için şart) |
 | Logo / simge tasarımı (isteğe bağlı) | ~50–300 $ | Yayın öncesi |
 | KVKK/GDPR hukuki inceleme | Avukata göre değişir — teklif al | Yayın öncesi |

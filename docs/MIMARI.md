@@ -88,7 +88,9 @@ Silme: kullanıcıya bağlı her tablo `on delete cascade` ile `profiles`'a bağ
 | `credit_ledger` | `id`, `user_id`, `delta` (+1/-1), `reason` (free_spend, ad_reward, ad_spend, refund, admin_grant), `ref_id`, `created_at` — **değişmez muhasebe defteri**; `unique(reason, ref_id)` ile aynı olay iki kez yazılamaz |
 | `ad_rewards` | `transaction_id` (AdMob'dan, benzersiz), `user_id`, `ad_unit`, `reward_amount`, `verified_at` |
 | `try_on_jobs` | `id`, `user_id`, `source` (upload/share/post), `source_post_id`, `garment_path`, `garment_sha256`, `category`, `twin_version`, `provider`, `provider_model`, `provider_job_id`, `cache_key`, `status` (queued/running/succeeded/failed/blocked), `result_path`, `result_sha256`, `est_cost_usd`, `error_code`, `charged` (bool), `refunded` (bool), `created_at`, `finished_at` |
-| `provider_spend_daily` | `day`, `provider`, `calls`, `est_cost_usd` — günlük bütçe sigortası için |
+| `provider_spend_daily` | `day`, `provider`, `kind` (image/video/model3d), `calls`, `est_cost_usd` — günlük bütçe sigortası için |
+| `studio_credit_state` | `user_id` (PK), `week` (Türkiye saatine göre ISO hafta), `used` (0–1) — haftalık stüdyo hakkı; satır kilitlenir |
+| `studio_jobs` | `id`, `user_id`, `parent_job_id` (→ `try_on_jobs`, sadece kendi `succeeded` işi), `kind` (video/model3d), `provider`, `provider_model`, `provider_job_id`, `cache_key`, `status`, `result_path` (mp4 / glb), `preview_path`, `est_cost_usd`, `error_code`, `charged`, `refunded`, `created_at`, `finished_at` |
 
 `cache_key` = sha256(ikiz fotoğraf hash + kıyafet hash + kategori + sağlayıcı + model + parametreler).
 Aynı anahtarla başarılı bir sonuç varsa yeni AI çağrısı yapılmaz, hak düşmez.
@@ -138,7 +140,7 @@ yüzde. Panel uygulama içi yönetici sekmesinde (PRD §6.15).
 |---|---|---|
 | `bodies` | **Özel.** Sadece sahibi okur/yazar (`{uid}/...` yolu). Sunucu fonksiyonu AI'a göndermek için okur. | Dijital ikiz fotoğrafı |
 | `garments` | Özel, sadece sahibi | Denemek için yüklenen kıyafet görselleri |
-| `tryon-results` | Özel, sadece sahibi | AI sonuçları |
+| `tryon-results` | Özel, sadece sahibi | AI sonuçları: fotoğraf, video (mp4), 3D model (glb) |
 | `posts` | Giriş yapmış kullanıcılar, sadece gönderi `visible` ise ve engelleme yoksa (RLS `posts` tablosuna bakar) | Paylaşılan gönderi görselleri (deneme paylaşılırken sonuç buraya **kopyalanır**; orijinal özel kalır) |
 | `avatars` | Giriş yapmış kullanıcılar okur, sahibi yazar | Profil fotoğrafları |
 
@@ -160,6 +162,8 @@ fonksiyonu (security definer RPC)** üzerinden yapılır; istemcinin bu tablolar
 | `credit_state`, `credit_ledger` | Sahibi | **Yok** (sadece sunucu) | **Yok** | Yok |
 | `ad_rewards` | Sahibi | Yok (sadece SSV fonksiyonu) | Yok | Yok |
 | `try_on_jobs` | Sahibi | Yok (sadece `tryon-create`) | Yok | Sahibi (kendi geçmişini silebilir) |
+| `studio_credit_state` | Sahibi | **Yok** (sadece sunucu) | **Yok** | Yok |
+| `studio_jobs` | Sahibi | Yok (sadece `studio-create`) | Yok | Sahibi |
 | `posts` | `visible` olanlar, engelleme yoksa; sahibi kendi tüm gönderilerini | Sahibi, `create_post` RPC ile (etiket kuralları + moderasyon) | Sahibi sadece `caption`, `allow_try_on` | Sahibi |
 | `post_items` | Bağlı gönderiyi görebilen | Gönderi sahibi | Gönderi sahibi | Gönderi sahibi |
 | `themes`, `theme_results` | Herkes | Admin | Admin | Admin |
@@ -249,6 +253,59 @@ interface TryOnRequest {
 Böylece: istemci hak sayısını değiştiremez, aynı hakkı iki kez harcayamaz, sınırsız istek atamaz, tek kullanıcı
 günde 6 denemeden (~0,45 $) fazlasına mal olamaz, tüm sistem günlük bütçeyi aşamaz.
 
+### 6.3 Stüdyo: hareketli video ve 3D model (1 Aralık 2026 kararı)
+
+**Araştırma sonucu (dürüst):** Web araması (1 Aralık 2026) tek fotoğraftan **kumaş simülasyonlu gerçek 3D deneme**
+yapan, kaliteli ve satın alınabilir bir API bulamadı; bu alandaki işler araştırma aşamasında (ör. arXiv 2610.34223,
+HA-VTON). Gerçek 3D kumaş için her kıyafetin markadan gelen 3D modeli gerekir; bu, "her görseli dene" özelliğiyle
+uyuşmaz. Bu yüzden 3D hissi iki ayrı, satın alınabilir teknolojiyle, **deneme fotoğrafının üstüne** kurulur:
+
+| Tür | Aday sağlayıcılar (fiyatlar aramadan, teyit edilecek) | Tahmini maliyet | Not |
+|---|---|---|---|
+| **Video "Döndür"** (fotoğraftan ~5 sn video) | WaveSpeed AI Virtual Outfit Try-On (deneme videosu, 0,039 $/sn) · Kling 2.5 Turbo Pro (fal, 0,07 $/sn) · Veo 3.1 1080p (fal, 0,20 $/sn) · LTX 2.5 fast (0,09 $/sn) | **0,20–1,00 $ / video** | Kör testte kimlik ve kıyafet sadakati ölçülecek; arka taraf tahmin |
+| **3D model (beta)** (fotoğraftan dokulu glb) | Tripo (görselden 3D, dokulu 0,30 $) · Meshy (meshy-7.1, 30 kredi) · Seed3D 2.0 (0,353 $) · Hunyuan3D (aracıya göre 0,02–0,375 $) | **~0,30–0,40 $ / model** | İnsan figürü "heykelcik" gerçekçiliğinde olabilir → **beta** etiketi; kör testte ölçülecek |
+| (ileride) Vücut ölçüsü 3D | fal SAM 3D Body (~0,005 $) | — | Doku yok, vücut şekli; beden önerisi için MVP sonrası |
+
+**Soyutlama:** Fotoğraf denemesiyle aynı klasörde (`_shared/tryon/`) iki yeni arayüz:
+
+```ts
+interface VideoProvider {
+  id: string;
+  estimateCostUsd(req: VideoRequest): number;
+  submit(req: VideoRequest): Promise<{ providerJobId: string }>;
+  poll(id: string): Promise<StudioStatus>; // running | succeeded(bytes, 'video/mp4') | failed(code, retryable)
+}
+interface VideoRequest { tryOnImage: Uint8Array; backImage?: Uint8Array; durationSec: 5; motion: 'turn' | 'walk' }
+
+interface Model3DProvider {
+  id: string;
+  estimateCostUsd(req: Model3DRequest): number;
+  submit(req: Model3DRequest): Promise<{ providerJobId: string }>;
+  poll(id: string): Promise<StudioStatus>; // succeeded(bytes, 'model/gltf-binary')
+}
+interface Model3DRequest { tryOnImage: Uint8Array; backImage?: Uint8Array; texture: 'standard' | 'hd' }
+```
+
+- Aktif sağlayıcılar `system_settings.active_video_provider` / `active_model3d_provider`; her birinin `mock`'u var.
+- Girdiler base64 gider (URL değil). Her sağlayıcının veri saklama/eğitim şartı, eklemeden önce resmi sayfadan
+  kontrol edilir; şartları uygun olmayan sağlayıcı kullanılmaz. Rıza metnindeki yurt dışı alıcı listesine eklenir.
+
+**Sunucu akışı (`studio-create` / `studio-status`):** 6.2 ile aynı sigortalar, farkları:
+1. `parent_job_id` kullanıcının kendi `succeeded` deneme işi olmalı (RLS + fonksiyon kontrolü).
+2. Önbellek: `cache_key` = deneme sonucu hash + tür + sağlayıcı + model + parametre.
+3. Hak: `consume_studio_credit(uid, job_id)` — haftalık satır kilitli, atomik; defterde `studio_spend` / `studio_refund`.
+4. Ayrı bütçe sigortası `studio_daily_budget_usd` (öneri 5 $/gün), genel bütçenin içinde sayılır.
+5. Zaman aşımı 5 dk; hata/zaman aşımı/çıktı moderasyonu reddi → hak iadesi. Video için çıktıdan kareler
+   alınıp moderasyondan geçirilir.
+
+**Uygulamada gösterim:**
+- Video: `expo-video` oynatıcı.
+- 3D: three.js tabanlı görüntüleyici (`expo-gl` + `@react-three/fiber/native` veya WebView içinde `<model-viewer>`);
+  Aşama 4B'de ikisi denenip telefonda akıcı olan seçilir. Gerçek ortamda AR (odaya yerleştirme) MVP sonrası.
+- **Video filigranı:** videoya filigran gömmek için cihazda veya sunucuda video işleme gerekir; Edge Functions
+  video işlemeye uygun değil. Aşama 4B'de seçenekler (cihaz üstü yerel modül / ayrı video işleme servisi)
+  araştırılıp karar yazılacak. Karar verilene kadar video dışa aktarımı kapalı kalır.
+
 ## 7. Paylaş menüsünden görsel alma
 
 - Expo'nun resmi `expo-sharing` paketi yeni sürümlerde **gelen paylaşımı** (`useIncomingShare`) destekliyor
@@ -322,7 +379,8 @@ günde 6 denemeden (~0,45 $) fazlasına mal olamaz, tüm sistem günlük bütçe
 | Remix komisyonu | `link_clicks` gönderi sahibine bağlanabilir |
 | Sponsorlu temalar | `themes` tablosuna `sponsor_id` eklenir |
 | Şehir/kampüs katmanı | `profiles.country` yanında `region` alanı |
-| Video üretimi | Sağlayıcı arayüzü `output: image | video` ile genişler |
+| Akışta video gönderisi | Stüdyo videoları MVP'de var (özel); akışa açmak için `posts.media_type` eklenir |
+| Gerçek 3D kumaş simülasyonu / AR | `Model3DProvider` arayüzüne yeni sağlayıcı; glb zaten saklanıyor |
 | Marka veri paneli | `events` + anonim agregasyon görünümleri |
 
 ## 13. Kaynaklar (araştırma)
@@ -332,6 +390,7 @@ günde 6 denemeden (~0,45 $) fazlasına mal olamaz, tüm sistem günlük bütçe
 - Gemini görsel: [BenchLM Nano Banana fiyatları](https://benchlm.ai/media-pricing/nano-banana), [Nano Banana 2.1 fiyat haberi](https://fourweekmba.com/ai-google-halves-nano-banana-image-price-triples-input-price/), [Gemini 3.1 Flash Image](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/models/gemini/3-1-flash-image)
 - OpenAI: [GPT Image 1.5 model sayfası](https://developers.openai.com/api/docs/models/gpt-image-1.5), [Moderasyon](https://developers.openai.com/api/docs/guides/moderation)
 - Kling: [Kling Virtual Try-On API (emeklilik notu)](https://kling.ai/document-api/api/image/virtual-try-on.md)
+- 3D / video (1 Aralık 2026): [Tek kameradan 3D avatar (arXiv)](https://arxiv.org/abs/2610.34223), [HA-VTON (Springer)](https://link.springer.com/article/10.1007/s00371-026-04830-2), [KeenTools](https://cloud.keentools.io/solutions/virtual-try-on), [Meshy API fiyat](https://docs.meshy.ai/en/api/pricing), [Tripo fiyat](https://developers.tripo3d.ai/en/pricing), [Seed3D](https://www.atlascloud.ai/models/seed-3d), [3D API karşılaştırması](https://www.3daistudio.com/blog/best-3d-model-generation-apis-2026), [WaveSpeed deneme videosu](https://wavespeed.ai/ko/models/wavespeed-ai/ai-virtual-outfit-tryon), [Video API karşılaştırması](https://www.veed.io/learn/best-image-to-video-api)
 - Kalite karşılaştırmaları: [Fuser testi](https://fuser.studio/articles/best-ai-virtual-try-on), [ionio karşılaştırması](https://www.ionio.ai/blog/vton), [Oxygen-TryOn makalesi](https://arxiv.org/html/2607.21694v1), [fal.ai liste](https://fal.ai/learn/tools/best-virtual-try-on-apis-2026)
 - Expo paylaşım: [expo-sharing (latest)](https://docs.expo.dev/versions/latest/sdk/sharing.md), [expo-share-intent](https://npmjs.com/package/expo-share-intent), [Expo sürümleri](https://docs.expo.dev/versions/latest/)
 - Mağaza kuralları: [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), [Google Play UGC](https://support.google.com/googleplay/android-developer/answer/9876937), [Google Play test şartı](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)

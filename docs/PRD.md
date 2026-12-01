@@ -45,7 +45,7 @@ Bu hedefler sektör tahminidir, ölçtükçe güncellenecek.
 |---|---|---|
 | 1 | Kayıt / giriş / 18+ / profil | E-posta, Apple ve Google ile giriş. Doğum tarihiyle 18+ onayı. |
 | 2 | Dijital ikiz | Tam boy fotoğraf + boy, beden, (isteğe bağlı) ten tonu, stil tercihleri. |
-| 3 | Sanal deneme | Kıyafet görseli / ekran görüntüsü yükle, paylaş menüsünden gönder veya akıştan "Bende Dene". |
+| 3 | Sanal deneme (3 katman) | Kıyafet görseli / ekran görüntüsü yükle, paylaş menüsünden gönder veya akıştan "Bende Dene". Sonuç üç biçimde: **(a) gerçekçi fotoğraf** (her deneme), **(b) hareketli video "Döndür"** ve **(c) parmakla çevrilebilen 3D model (beta)** — (b) ve (c) haftalık "stüdyo hakkı" ile, bkz. 6.4.1. |
 | 4 | Akış | Kullanıcı kombinleri; Giyildi / Deneme etiketi zorunlu. |
 | 5 | Günlük tema | Her gün tek tema, gönderim, ertesi gün sonuç. |
 | 6 | "Hangisi?" | İki kombin yan yana, dokun-oy ver, sonsuz akış. |
@@ -97,7 +97,8 @@ Gösterim: `[Ekran]` → eylem → `[Sonraki ekran]`. Her ekran TR/EN çalışı
    denemeyi kullanamaz ama uygulamanın geri kalanını kullanır.
 3. `[Fotoğraf rehberi]` — iyi/kötü örnekler: tam boy, önden, sade arka plan, tek kişi,
    dar/normal kıyafet, iyi ışık. "Sadece kendi fotoğrafını yükle" beyanı (onay kutusu).
-4. `[Fotoğraf çek / seç]` → `[Kırp ve önizle]`.
+4. `[Fotoğraf çek / seç]` → `[Kırp ve önizle]`. İsteğe bağlı: **arkadan tam boy fotoğraf** (video ve 3D'de
+   arka tarafı daha doğru yapar; aynı kurallar ve aynı özel depolama).
 5. Sunucu kontrolü (birkaç saniye): tek kişi mi, uygunsuz içerik var mı, çok düşük
    çözünürlük mü. Red olursa sade bir neden gösterilir ("Fotoğrafta birden fazla kişi var").
 6. `[Ölçüler]` — boy (cm/ft-in, ülkeye göre), üst beden, alt beden, ayakkabı numarası
@@ -130,6 +131,29 @@ Akış:
   **hak düşmeden** gösterilir.
 
 Kategori kısıtı: **iç çamaşırı, mayo, bikini** denemeleri MVP'de kapalı (bkz. Açık Soru 5).
+
+**Kalite çıtası (fotoğraf):** sağlayıcı kör testle seçilir; sağlayıcının en yüksek kalite ayarı kullanılır;
+ikiz fotoğrafı yüklenirken ışık, poz, tam boy ve netlik otomatik kontrol edilir ve kullanıcıya düzeltme önerilir.
+Sonuç kötüyse **Bildir** ile hak iade edilir (günde en fazla 1 kez — kötüye kullanım için).
+
+#### 6.4.1 Stüdyo: hareketli video ve 3D model
+
+Başarılı bir fotoğraf denemesinin `[Sonuç]` ekranında iki ek düğme:
+
+- **Döndür (video):** Kullanıcı o kıyafetle hafifçe dönerken / birkaç adım atarken ~5 sn'lik video.
+  Bekleme 1–3 dk; hazır olunca bildirim. Kaydet/paylaş filigranlı.
+- **3D gör (beta):** Deneme fotoğrafından üretilen 3D model; parmakla 360° çevrilir, yakınlaştırılır.
+  Bekleme 1–3 dk. Ekranda "Beta — arka taraf AI tahminidir" notu.
+
+Kurallar:
+- İkisi de **sadece kullanıcının kendi başarılı deneme sonucundan** üretilir (başkasının fotoğrafından asla).
+- **Stüdyo hakkı:** haftada 1 ücretsiz (Pazartesi 00:00 Türkiye saati yenilenir), video **veya** 3D için.
+  Reklamla kazanılmaz (reklam geliri maliyetin çok altında, bkz. MALIYET.md). İleride premium ile artar.
+- Aynı deneme için aynı türde tekrar istenirse önbellekten gelir, hak düşmez. Hata/zaman aşımında hak iade.
+- Video ve 3D **özeldir**; MVP'de akışa gönderilemez (akış sadece fotoğraf). Filigranlı olarak dışa aktarılabilir.
+- Etiket: video ve 3D görüntüleyicide her zaman **Deneme** (mor) rozeti.
+- Dürüstlük: tek fotoğraftan üretildiği için arka/yan taraf AI tahminidir; bu, ekranda ve rıza metninde yazar.
+- İkiz kurulumunda **isteğe bağlı arka fotoğraf** eklenirse video ve 3D'de arka taraf daha doğru olur (bkz. 6.3).
 
 ### 6.5 Akış
 
@@ -183,6 +207,7 @@ Kategori kısıtı: **iç çamaşırı, mayo, bikini** denemeleri MVP'de kapalı
   reklam hakkı (öneri N=2, bkz. Açık Soru 3 — maliyet nedeni MALIYET.md'de).
 - Reklamla kazanılan hak gün sonunda silinir.
 - Başarısız denemede hak otomatik iade edilir.
+- **Stüdyo hakkı** (video / 3D) ayrı sayılır: haftada 1, reklamla kazanılmaz, devretmez (bkz. 6.4.1).
 
 ### 6.11 Dışa aktarma
 
@@ -260,3 +285,8 @@ hâlâ açık**, çünkü bunları sadece ürün sahibi bilebilir (telefon tür�
 14. **Şikayetleri ilk aşamada kim inceleyecek?** **Öneri: sen, yönetici panelinden; 3 şikayette otomatik gizleme.**
 15. **Yeni hesaplara ilk 24 saat günde 1 deneme** (çoklu hesap açıp bedava hak toplamayı caydırmak için) — **öneri: evet.**
 16. **Kaydedilmeyen deneme sonuçları 30 gün sonra silinsin** (kullanıcı "Kaydet" derse kalır) — **öneri: evet** (gizlilik + depolama maliyeti).
+17. **3D deneme (1 Aralık 2026 kararı):** Ürün sahibi "3D, gerçekçi ve kaliteli; hepsi olmalı" dedi. Karar: deneme
+    üç katmanlı — **gerçekçi fotoğraf + hareketli video + 3D model (beta)** (bkz. 6.4.1). Dürüst sınır: kullanıcının
+    yüklediği herhangi bir kıyafet görselinden **fiziksel kumaş simülasyonlu gerçek 3D** bugün piyasada kaliteli ve
+    satın alınabilir bir hizmet olarak yok (araştırma: MIMARI.md §6.3); 3D model, deneme fotoğrafından üretilir ve
+    arka tarafı tahmindir. Teknoloji olgunlaşınca aynı soyutlama katmanına yeni sağlayıcı olarak eklenir.
