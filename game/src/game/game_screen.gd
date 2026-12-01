@@ -3,7 +3,7 @@ extends Node2D
 ## wordless hints, result/fail panels, rewarded "patch" continue, sharing.
 
 const W := 720.0
-const H := 1280.0
+var H := 1280.0                      # visible height; taller than 1280 on 20:9 phones (main.view_h)
 const SNAPSHOT_EVERY := 30
 const CONTINUE_REWIND := 3          # snapshots back (~1.5 s) when patching
 const COIN_VALUE := 2               # jeton per collected in-level coin (paid on finish)
@@ -50,6 +50,9 @@ var coin_bump := 0.0
 var intro_t := 0.0                   # seconds since (re)start, drives the intro banner
 var stars_shown := 0
 var _last_float := -9.0
+var ghost: BalloonSim = null        # replays the player's best run beside them
+var ghost_inputs := PackedByteArray()
+var _btn_dy := 0.0                   # HUD is drawn below the notch; hit rects follow
 const HUD_COIN := Vector2(138, 124)
 
 func _notification(what: int) -> void:
@@ -62,6 +65,7 @@ func go_back() -> void:
 	_on_button("home")
 
 func _ready() -> void:
+	H = main.view_h
 	st = main.style
 	tuning = Tuning.load_default()
 	sfx = Sfx.new()
@@ -85,6 +89,8 @@ func _start() -> void:
 	_logged_end = false
 	intro_t = 0.0
 	stars_shown = 0
+	ghost_inputs = Profile.ghost(_ghost_key()) if bot == null or auto.has("ghost") else PackedByteArray()
+	ghost = BalloonSim.new(level, tuning) if not ghost_inputs.is_empty() else null
 	floaters.clear()
 	coin_flies.clear()
 	wind_streaks.clear()
@@ -161,6 +167,7 @@ func _on_rewarded(placement: String, ok: bool) -> void:
 # ---------------------------------------------------------------- update
 func _physics_process(dt: float) -> void:
 	t_anim += dt
+	H = main.view_h
 	if hitstop > 0:
 		hitstop -= 1
 		queue_redraw()
@@ -176,6 +183,7 @@ func _physics_process(dt: float) -> void:
 		if hold:
 			held_total += dt
 		sim.step(hold)
+		_step_ghost()
 		if sim.frame % SNAPSHOT_EVERY == 0 and sim.state == "play":
 			snapshots.append(sim.clone())
 			if snapshots.size() > 8:
@@ -226,6 +234,31 @@ func _auto_advance() -> void:
 	seed(int(auto.seed))
 	bot = BalloonPlanner.new(float(auto.skill), int(auto.seed))
 	_start()
+
+func _ghost_key() -> String:
+	return ("D%d" if mode == "daily" else "L%d") % level_num
+
+## Keeps the ghost on the same frame as the player (rebuilds after a rewind).
+func _step_ghost() -> void:
+	if ghost == null:
+		return
+	if ghost.frame > sim.frame:
+		ghost = BalloonSim.new(level, tuning)
+	while ghost.frame < sim.frame and ghost.state == "play" and ghost.frame < ghost_inputs.size():
+		ghost.step(ghost_inputs[ghost.frame] == 1)
+
+func _draw_ghost(off: Vector2) -> void:
+	if ghost == null or ghost.state != "play" or sim.state != "play":
+		return
+	var pts := PackedVector2Array()
+	for p in ghost.pos:
+		pts.append(p + off)
+	if Geometry2D.triangulate_polygon(pts).is_empty():
+		return
+	draw_colored_polygon(pts, Color(1, 1, 1, 0.14))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(st.c.ui, 0.45), 3.0, true)
+	UI.star(self, ghost.center() + off + Vector2(0, -ghost.radius() - 18.0), 10.0, true, Color(1, 0.8, 0.25, 0.7))
 
 func _star_time(i: int) -> float:
 	return 0.7 + 0.32 * i
@@ -306,14 +339,18 @@ func _on_won() -> void:
 		Profile.mission_add("levels")
 		var r := Profile.record_level(level_num, stars, sec if not continued else 9999.0)
 		result.merge(r)
+		if bool(r.get("best_set", false)) and not continued:
+			Profile.save_ghost(_ghost_key(), sim.inputs)
 		if level_num == 6 and stars == 3 and not Profile.data.get("review_asked", false):
 			Profile.data.review_asked = true
 			Profile.save()
 			Platform.request_review()
 	else:
 		Profile.mission_add("daily")
-		var r2 := Profile.record_daily(sec)
+		var r2 := Profile.record_daily(sec if not continued else 9999.0)
 		result.merge(r2)
+		if bool(r2.get("best_set", false)) and not continued:
+			Profile.save_ghost(_ghost_key(), sim.inputs)
 		if bool(r2.get("first_today", false)):
 			coins += Profile.COINS_DAILY_FIRST
 	result.coins = coins
@@ -418,6 +455,7 @@ func _draw() -> void:
 		if b.x - a.x > 4.0:
 			st.draw_spikes(self, a + off, b + off)
 	_draw_coins(off)
+	_draw_ghost(off)
 	var bc := _balloon_color()
 	for i in trail.size():
 		var a := 0.18 * (1.0 - float(i) / trail.size())
@@ -442,7 +480,8 @@ func _draw() -> void:
 		var k: float = ease(cf.t, 0.5)
 		var from: Vector2 = cf.from
 		var mid := from.lerp(HUD_COIN, 0.5) + Vector2(80, -60)
-		var p := from.lerp(mid, k).lerp(mid.lerp(HUD_COIN, k), k)
+		var to := HUD_COIN + Vector2(0, main.safe_top)
+		var p := from.lerp(mid, k).lerp(mid.lerp(to, k), k)
 		UI.icon(self, "coin", p, 16.0 - 4.0 * k, Color.WHITE)
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, flash * 0.35))
@@ -616,10 +655,12 @@ func _btn(id: String, r: Rect2, label: String, primary: bool, icon := "") -> voi
 	UI.button(self, r, label, st, primary, true, pressed_id == id)
 	if icon != "":
 		UI.icon(self, icon, r.get_center() + Vector2(0, 0 if pressed_id != id else 5), 26.0, Color.WHITE)
-	buttons.append({"id": id, "rect": r})
+	buttons.append({"id": id, "rect": Rect2(r.position + Vector2(0, _btn_dy), r.size)})
 
 func _draw_hud() -> void:
 	var ink: Color = st.c.ui
+	_btn_dy = main.safe_top
+	draw_set_transform(Vector2(0, _btn_dy))
 	_btn("home", Rect2(24, 28, 76, 76), "", false, "home")
 	var title := ("#%d " % level_num) + I18n.t("daily") if mode == "daily" else "%d  %s" % [level_num, I18n.level_name(level_num)]
 	UI.text_left(self, title, Vector2(120, 80), 34, ink)
@@ -632,6 +673,8 @@ func _draw_hud() -> void:
 	if not sim.coins.is_empty():
 		UI.icon(self, "coin", HUD_COIN, 14.0 * (1.0 + 0.5 * coin_bump), Color.WHITE)
 		UI.text_left(self, "%d/%d" % [sim.coins_got, sim.coins.size()], Vector2(160, 134), 26, Color(ink, 0.8), 120.0)
+	draw_set_transform(Vector2.ZERO)
+	_btn_dy = 0.0
 
 func _draw_intro_banner() -> void:
 	if sim.state != "play" or attempt > 1:
@@ -655,7 +698,7 @@ func _draw_intro_banner() -> void:
 
 func _draw_end_panel() -> void:
 	var a := clampf((end_timer - 0.35) * 4.0, 0.0, 1.0)
-	var r := Rect2(70, 420, W - 140, 470)
+	var r := Rect2(70, H * 0.5 - 220.0, W - 140, 470)
 	UI.panel(self, r, st, 0.95 * a)
 	var ink: Color = st.c.ink if st.id != "gece" else Color.WHITE
 	if sim.state == "won":

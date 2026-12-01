@@ -14,6 +14,9 @@ var screen: Node = null
 var attempts := {}
 var cli := {}
 var fade: ColorRect
+var bg_rect: ColorRect
+var view_h := 1280.0          # visible height in layout units (720 wide); > 1280 on tall phones
+var safe_top := 0.0           # status bar / camera cutout inset in layout units
 var _fade_tw: Tween
 
 func _ready() -> void:
@@ -26,6 +29,7 @@ func _ready() -> void:
 	layer.layer = -1
 	add_child(layer)
 	var rect := ColorRect.new()
+	bg_rect = rect
 	rect.size = Vector2(720, 1280)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg_mat = ShaderMaterial.new()
@@ -41,12 +45,18 @@ func _ready() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fade.color = Color(0, 0, 0, 0)
 	top.add_child(fade)
+	get_viewport().size_changed.connect(_layout)
+	_layout()
 	Music.enabled = Profile.setting("music")
 	if cli.has("soak"):
 		_soak_monitor()
 	if cli.has("autoplay"):
 		var a: Array = cli.autoplay
-		open_level(int(a[0]), {"skill": float(a[1]), "seed": int(a[2]), "count": int(a[3])})
+		var auto := {"skill": float(a[1]), "seed": int(a[2]), "count": int(a[3])}
+		if cli.has("ghost"):
+			_make_ghost(int(a[0]), int(cli.ghost))
+			auto.ghost = true
+		open_level(int(a[0]), auto)
 	elif cli.has("selftest"):
 		open_home()
 		_selftest()
@@ -59,6 +69,35 @@ func _ready() -> void:
 		open_level(1)              # FTUE: the first touch is gameplay, not a menu
 	else:
 		open_home()
+
+## Fits background/veil to the real screen (20:9 phones are taller than 1280)
+## and measures the notch/status-bar inset the HUDs keep clear of.
+func _layout() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	view_h = maxf(vs.y, 1280.0)
+	bg_rect.size = Vector2(720.0, view_h)
+	fade.size = Vector2(720.0, view_h)
+	bg_mat.set_shader_parameter("size", Vector2(720.0, view_h))
+	safe_top = 0.0
+	if OS.has_feature("mobile"):
+		var win := DisplayServer.window_get_size()
+		var safe := DisplayServer.get_display_safe_area()
+		if win.x > 0:
+			safe_top = clampf(float(safe.position.y) * 720.0 / float(win.x), 0.0, 140.0)
+	if cli.has("safetop"):
+		safe_top = float(cli.safetop)
+	if screen != null:
+		screen.queue_redraw()
+
+## In-memory only: a bot run stored as the "best run" ghost for <level>.
+func _make_ghost(level: int, seed_v: int) -> void:
+	Profile.persist = false
+	seed(seed_v)
+	var sim := BalloonSim.new(LevelBuilder.load_level(level))
+	var bot := BalloonPlanner.new(1.0, seed_v)
+	while sim.state == "play" and sim.frame < 4000:
+		sim.step(bot.decide(sim))
+	Profile.save_ghost("L%d" % level, sim.inputs)
 
 ## Nothing played yet → straight into level 1.
 func is_first_launch() -> bool:
@@ -107,6 +146,12 @@ func _parse_cli() -> void:
 				i += 2
 			"soak":
 				cli.soak = true
+			"ghost":                        # QA/video: race a bot-made "best run" (seed)
+				cli.ghost = int(a[i + 1])
+				i += 1
+			"safetop":                      # QA: simulate a notch inset
+				cli.safetop = a[i + 1]
+				i += 1
 			"textscale":
 				cli.textscale = a[i + 1]
 				i += 1
@@ -202,9 +247,12 @@ func _tap_id(id: String, hold_s := 0.08) -> void:
 	await get_tree().process_frame
 	for b in screen.get("buttons"):
 		if b.id == id:
-			await _tap((b.rect as Rect2).get_center(), hold_s)
+			await _tap((b.rect as Rect2).get_center() + _screen_offset(), hold_s)
 			return
 	print("SELFTEST missing button: ", id)
+
+func _screen_offset() -> Vector2:
+	return (screen as Node2D).position if screen is Node2D else Vector2.ZERO
 
 func _tap(p: Vector2, hold_s := 0.08) -> void:
 	var d := InputEventScreenTouch.new()
@@ -317,9 +365,9 @@ func _fuzz(seconds: float, seed_v: int) -> void:
 			var b: Dictionary = btns[rng.randi_range(0, btns.size() - 1)]
 			if String(b.id) in ["policy"]:          # would leave the app
 				continue
-			await _tap((b.rect as Rect2).get_center(), rng.randf_range(0.03, 0.12))
+			await _tap((b.rect as Rect2).get_center() + _screen_offset(), rng.randf_range(0.03, 0.12))
 		elif roll < 0.8:
-			await _tap(Vector2(rng.randf_range(0, 720), rng.randf_range(0, 1280)), rng.randf_range(0.02, 1.5))
+			await _tap(Vector2(rng.randf_range(0, 720), rng.randf_range(0, view_h)), rng.randf_range(0.02, 1.5))
 		elif roll < 0.9:
 			if screen.get("open_panel") == "":       # back on the bare home screen exits the app
 				continue

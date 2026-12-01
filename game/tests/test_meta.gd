@@ -229,3 +229,48 @@ func test_calendar_gift_cycle() -> void:
 	assert_true(not p.buy_freeze(), "capped at FREEZE_MAX")
 	assert_eq(int(p.data.coins), 1000 - p.FREEZE_PRICE)
 	p.free()
+
+func test_reminder_plan_daytime_only() -> void:
+	for h in [0, 3, 9, 10, 14, 20, 23]:
+		var plan := Reminders.plan({"hour": h, "minute": 30, "second": 0}, 0)
+		assert_eq(plan.size(), 2)
+		for r in plan:
+			var at_sec: int = (h * 3600 + 30 * 60 + int(r.delay)) % 86400
+			var at_h: int = at_sec / 3600
+			assert_true(at_h >= 10 and at_h <= 20, "hour %d → reminder at %d:00" % [h, at_h])
+		var first_day: int = (h * 3600 + 1800 + int(plan[0].delay)) / 86400
+		assert_eq(first_day, 1, "first reminder lands tomorrow (from %d:30)" % h)
+	var streak := Reminders.plan({"hour": 12, "minute": 0, "second": 0}, 5)
+	assert_eq(String(streak[0].key), "notif_streak")
+	assert_eq(streak[0].args, [5])
+	assert_true(I18n.t("notif_streak").contains("%d"), "streak text takes the count")
+
+func test_ghost_storage_lru_and_roundtrip() -> void:
+	var p := _profile()
+	var inputs := PackedByteArray([1, 1, 0, 1, 0, 0, 1])
+	p.save_ghost("L3", inputs)
+	assert_eq(p.ghost("L3"), inputs, "roundtrip")
+	assert_eq(p.ghost("L4").size(), 0, "missing ghost is empty")
+	for i in p.GHOST_KEEP + 5:
+		p.save_ghost("L%d" % (100 + i), inputs)
+	assert_eq(p.data.ghosts.size(), p.GHOST_KEEP, "capped")
+	assert_true(not p.data.ghosts.has("L3"), "oldest dropped first")
+	var r: Dictionary = p.record_level(7, 3, 12.0)
+	assert_true(bool(r.get("best_set", false)), "first clear sets a best")
+	r = p.record_level(7, 3, 15.0)
+	assert_true(not bool(r.get("best_set", false)), "slower run keeps the old ghost")
+	p.free()
+
+func test_ghost_replays_best_run_exactly() -> void:
+	# the ghost is a second sim fed the stored inputs: it must retrace the run
+	var lvl := LevelBuilder.load_level(4)
+	var sim := BalloonSim.new(lvl)
+	var bot := BalloonPlanner.new(1.0, 9)
+	while sim.state == "play" and sim.frame < 3000:
+		sim.step(bot.decide(sim))
+	var stored := Marshalls.base64_to_raw(Marshalls.raw_to_base64(sim.inputs))
+	var g := BalloonSim.new(LevelBuilder.load_level(4))
+	for b in stored:
+		g.step(b == 1)
+	assert_eq(g.state, sim.state)
+	assert_eq(g.state_hash(), sim.state_hash())

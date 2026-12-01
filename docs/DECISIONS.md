@@ -138,3 +138,24 @@
 - `-- fuzz <sn> <tohum>`: rastgele dokunuş/basılı tutma/buton/geri tuşu; motor hata günlüğünü sayar. İlk koşu gerçek bir hata buldu (desen kırpmasından kalan ince çokgen üçgenlenemiyordu → çizilmiyordu); düzeltildi, 700+ eylemde 0 hata.
 - `-- soak`: otomatik oynarken 20 sn'de bir bellek/nesne/düğüm/yetim sayısı.
 - Test koşucusu artık bir test içinde betik hatası olursa testi BAŞARISIZ sayıyor (önceden sessizce geçebiliyordu).
+
+## D31 — Uzun ekranlar (20:9) ve çentik · 2026-12-01
+- Yayın öncesi denetimde bulundu: düzen 720×1280 (16:9) sabitti; bugünkü telefonların çoğu 20:9. Uzun ekranda alt %20 boş gri şerit görünüyordu (arka plan 1280'de bitiyordu), ana menü üste sıkışıyordu. 720×1280 kayıtlar bunu hiç göstermiyordu.
+- Düzeltme: arka plan ve geçiş perdesi gerçek ekran yüksekliğine uyuyor; ana menüde üst çubuk üste, alt düğmeler alta sabit, içerik ortada; oyunda kamera ve efektler gerçek yüksekliği kullanıyor, sonuç paneli ortalanıyor.
+- Çentik/kamera deliği: `DisplayServer.get_display_safe_area()` ile üst boşluk ölçülüyor, oyun HUD'u ve ana menü üst çubuğu onun altına iniyor (dokunma alanları da). QA için `-- safetop <px>`.
+
+## D32 — Günlük hatırlatma bildirimi · 2026-12-01
+- Seri, hediye takvimi ve günlük kuyu, oyuncu geri gelmezse işe yaramaz; yerel bildirim D1/D7 tutmanın en güçlü kaldıracı.
+- En fazla 2 bekleyen: ertesi gün oyuncunun alışık saatinde (10:00–20:59 arasına kırpılır) ve 3 gün sonra 18:00. Gece asla. Uygulama her arka plana atıldığında yeniden kurulur (hep son oturumdan sayar). Metin: seri varsa "N günlük serin seni bekliyor", yoksa yeni günlük kuyu; 3. gün "balonun seni özledi". 15 dil.
+- İzin: önce oyun içi kısa soru (4. bölümden sonra, bir kez; "Şimdi değil" seçeneği), "Evet" denirse Android 13+ sistem izni. Ayarlarda aç/kapa. Karanlık kalıp yok.
+- Teknik: eklentide `ReminderReceiver` (kesin olmayan alarm → SCHEDULE_EXACT_ALARM izni gerekmez), monokrom balon ikonu, "Hatırlatıcılar" kanalı. Telefonda DOĞRULANMADI (cihaz gerekiyor); her şey try/catch içinde, hata uygulamayı düşüremez.
+
+## D33 — Hayalet: en iyi turunla yarış · 2026-12-01
+- Bir bölümü ya da günlük kuyuyu yeniden oynarken en iyi turun yarı saydam bir hayalet olarak yanında uçuyor. Simülasyon deterministik olduğundan kare başına 1 bayt yeter; son 40 bölümün hayaleti saklanıyor (~2 KB/bölüm).
+- Amaç: "bir kez daha" döngüsü ve 3★ kovalamak. Reklamla yamalı (asist) turlar rekor ve hayalet sayılmaz (günlük kuyuda da artık öyle).
+- `-- ghost <tohum> autoplay …` ile videolarda hayaletle yarış çekilebilir.
+
+## D34 — Mağaza varlıkları 15 dilde + yayın öncesi denetim · 2026-12-01
+- Ekran görüntüleri (8) ve öne çıkan görsel artık 15 dilde (önce sadece TR/EN). Oyun içi metin de o dilde (oyun o dilde çalıştırılıp kaydedildi). Hindi/Tay/CJK için Noto yazı tipleri.
+- Bulunan hata: İngilizce öne çıkan görselde slogan sağdan kesiliyordu ("Squeez…"); üretici artık sığdırıyor ve taşmayı kontrol ediyor.
+- `scripts/preflight.py [--online]`: test reklam kimlikleri, Firebase, gizlilik URL'si, sürüm, 16 KB hizalama, imza, bildirim izni, çeviri tamlığı, mağaza görselleri, metin sınırları, git'te sır. Her yüklemeden önce çalıştırılır.

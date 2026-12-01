@@ -55,3 +55,10 @@ func test_mirror_is_exact_reflection() -> void:
 				if not found:
 					missing += 1
 			assert_eq(missing, 0, "%s mirrored in level %d" % [kind, n])
+
+func test_mirrored_pass_does_not_reintroduce() -> void:
+	var first := LevelBuilder.campaign_file_count() + 1           # bank index 0 = sliding-spike intro
+	assert_eq(String(LevelBuilder.spec_for(first).get("intro", "")), "mover")
+	var again := LevelBuilder.spec_for(first + (LevelBuilder.level_count() - LevelBuilder.campaign_file_count()) / 2)
+	assert_true(bool(again.get("mirrored", false)), "second pass is mirrored")
+	assert_eq(String(again.get("intro", "")), "", "no NEW banner on the mirrored copy")

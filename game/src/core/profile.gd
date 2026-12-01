@@ -28,7 +28,8 @@ func _defaults() -> Dictionary:
 		"last_daily": -1,       # day index of the last completed daily
 		"daily_best": {},       # "day" -> seconds
 		"ads_removed": false,
-		"settings": {"sound": true, "music": true, "haptics": true, "lang": "", "text_scale": 0},
+		"settings": {"sound": true, "music": true, "haptics": true, "notifications": true, "lang": "", "text_scale": 0},
+		"notif_asked": false,
 		"first_day": -1,
 		"sessions": 0,
 		"levels_since_interstitial": 0,
@@ -38,6 +39,7 @@ func _defaults() -> Dictionary:
 		"missions": {"day": -1, "list": [], "bonus_claimed": false},
 		"gift": {"day": -1, "idx": -1},   # last claimed calendar-gift day + its slot (0..6)
 		"freezes": 0,                     # streak freezes held
+		"ghosts": {},                     # "L12"/"D20450" -> base64 inputs of the best run (LRU, GHOST_KEEP)
 	}
 
 func load_profile() -> void:
@@ -93,6 +95,7 @@ func record_level(level: int, stars: int, seconds: float) -> Dictionary:
 	if seconds < 9000.0 and (best <= 0.0 or seconds < best):     # assisted runs never set records
 		data.best_time[key] = snappedf(seconds, 0.01)
 		res.new_best = best > 0.0
+		res.best_set = true
 	data.unlocked = maxi(int(data.unlocked), level + 1)
 	res.unlocks = _check_unlocks()
 	save()
@@ -113,8 +116,9 @@ func record_daily(seconds: float) -> Dictionary:
 		data.best_streak = maxi(int(data.best_streak), int(data.streak))
 	var key := str(d)
 	var best := float(data.daily_best.get(key, 0.0))
-	if best <= 0.0 or seconds < best:
+	if seconds < 9000.0 and (best <= 0.0 or seconds < best):     # assisted runs never set records
 		data.daily_best[key] = snappedf(seconds, 0.01)
+		res.best_set = true
 	res.streak = int(data.streak)
 	res.unlocks = _check_unlocks()
 	save()
@@ -344,3 +348,18 @@ func buy_freeze() -> bool:
 func _log(event: String, params: Dictionary) -> void:
 	if is_inside_tree() and has_node("/root/Analytics"):
 		get_node("/root/Analytics").log_event(event, params)
+
+# ------------------------------------------------------------- ghosts (race your best run)
+const GHOST_KEEP := 40          # most recent best runs kept (~2 KB each)
+
+func save_ghost(key: String, inputs: PackedByteArray) -> void:
+	var g: Dictionary = data.ghosts
+	g.erase(key)                 # re-insert → most recent last
+	g[key] = Marshalls.raw_to_base64(inputs)
+	while g.size() > GHOST_KEEP:
+		g.erase(g.keys()[0])
+	save()
+
+func ghost(key: String) -> PackedByteArray:
+	var b64 := String(data.ghosts.get(key, ""))
+	return Marshalls.base64_to_raw(b64) if b64 != "" else PackedByteArray()

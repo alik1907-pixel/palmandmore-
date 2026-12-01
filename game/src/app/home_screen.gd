@@ -20,10 +20,11 @@ const PAGE_SIZE := 15
 const SKINS_PER_PAGE := 10
 var skins_page := 0
 var pending_buy := ""        # first tap selects a shop item, second tap confirms
-const SET_STEP := 92.0      # settings rows (up to 9 rows must fit the panel)
-const SET_H := 76.0
+const SET_STEP := 84.0      # settings rows (up to 10 rows must fit the panel)
+const SET_H := 70.0
 
 func _ready() -> void:
+	_fit()
 	sfx = Sfx.new()
 	add_child(sfx)
 	sfx.muted = not Profile.setting("sound")
@@ -36,6 +37,19 @@ func _ready() -> void:
 	Analytics.log_event("screen_home", {"stars": Profile.total_stars()})
 	if open_panel == "" and Profile.gift_available() and not main.cli.has("shot"):
 		open_panel = "gift"          # once a day the calendar greets the player
+	elif open_panel == "" and _should_ask_notifications():
+		open_panel = "notify"
+
+## Ask once, in our own words, before the system dialog (Android 13+), and only
+## after the player has shown interest (level 4 reached). Never on first launch.
+func _should_ask_notifications() -> bool:
+	if not Platform.has_native() or bool(Profile.data.get("notif_asked", false)) or int(Profile.data.unlocked) < 4:
+		return false
+	if Platform.notifications_enabled():          # already allowed (Android ≤ 12 or granted)
+		Profile.data.notif_asked = true
+		Profile.save()
+		return false
+	return true
 
 func go_back() -> bool:
 	## Returns true if handled (closed a panel); false means "leave the app".
@@ -56,8 +70,20 @@ func _mascot_box() -> Dictionary:
 func _style() -> ArtStyle:
 	return main.style
 
+## Tall phones: the 1280-high layout is centered (node offset); the top bar stays
+## under the status bar/notch and the bottom row stays at the bottom edge.
+func _fit() -> void:
+	position.y = floorf((main.view_h - H) * 0.5)
+
+func _top() -> float:          # local y offset for the pinned top bar
+	return -position.y + main.safe_top
+
+func _bottom() -> float:       # local y offset for the pinned bottom row
+	return position.y
+
 func _physics_process(dt: float) -> void:
 	t += dt
+	_fit()
 	var hold := mascot_hold
 	if not mascot_hold:
 		hold = mascot.center().y > 345.0 and mascot.velocity().y > -40.0   # idle: gentle bobbing
@@ -68,7 +94,7 @@ func _physics_process(dt: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventScreenTouch):
 		return
-	var p: Vector2 = e.position
+	var p: Vector2 = e.position - position
 	if e.pressed:
 		pressed_id = UI.hit(buttons, p)
 		if pressed_id == "" and open_panel == "" and Rect2(200, 180, 320, 320).has_point(p):
@@ -146,6 +172,18 @@ func _on_button(id: String) -> void:
 		"daily":
 			if Daily.pool_size() > 0:
 				main.open_daily()
+		"notif_yes", "notif_no":
+			Profile.data.notif_asked = true
+			Profile.data.settings.notifications = id == "notif_yes"
+			Profile.save()
+			if id == "notif_yes":
+				Platform.request_notifications()
+			Analytics.log_event("notif_ask", {"accepted": id == "notif_yes"})
+			open_panel = ""
+		"notifications":
+			Profile.toggle_setting("notifications")
+			if Profile.setting("notifications"):
+				Platform.request_notifications()
 		"claim_gift":
 			var g := Profile.claim_gift()
 			if not g.is_empty():
@@ -213,17 +251,18 @@ func _draw() -> void:
 	buttons.clear()
 	var st := _style()
 	var ink: Color = st.c.ui
-	# top bar
-	UI.star(self, Vector2(56, 70), 24.0, true)
-	UI.text_left(self, str(Profile.total_stars()), Vector2(90, 84), 40, ink, 120.0)
-	UI.icon(self, "coin", Vector2(232, 70), 22.0, Color.WHITE)
-	UI.text_left(self, str(Profile.coins()), Vector2(262, 84), 40, ink, 140.0)
-	_btn("gift", Rect2(W - 210, 30, 80, 80), "", false)
-	UI.icon(self, "gift", Vector2(W - 170, 72 + (sin(t * 6.0) * 3.0 if Profile.gift_available() else 0.0)), 24.0, Color.WHITE)
+	# top bar (pinned to the top edge, below the notch)
+	var ty := _top()
+	UI.star(self, Vector2(56, 70 + ty), 24.0, true)
+	UI.text_left(self, str(Profile.total_stars()), Vector2(90, 84 + ty), 40, ink, 120.0)
+	UI.icon(self, "coin", Vector2(232, 70 + ty), 22.0, Color.WHITE)
+	UI.text_left(self, str(Profile.coins()), Vector2(262, 84 + ty), 40, ink, 140.0)
+	_btn("gift", Rect2(W - 210, 30 + ty, 80, 80), "", false)
+	UI.icon(self, "gift", Vector2(W - 170, 72 + ty + (sin(t * 6.0) * 3.0 if Profile.gift_available() else 0.0)), 24.0, Color.WHITE)
 	if Profile.gift_available():
-		draw_circle(Vector2(W - 140, 38), 11.0, Color("e8553e"))
-	_btn("settings", Rect2(W - 112, 30, 80, 80), "", false)
-	UI.icon(self, "gear", Vector2(W - 72, 70), 26.0, Color.WHITE)
+		draw_circle(Vector2(W - 140, 38 + ty), 11.0, Color("e8553e"))
+	_btn("settings", Rect2(W - 112, 30 + ty, 80, 80), "", false)
+	UI.icon(self, "gear", Vector2(W - 72, 70 + ty), 26.0, Color.WHITE)
 	# title + mascot
 	UI.text_center(self, "ŞİŞ", Vector2(W * 0.5, 190), 110, ink)
 	_draw_mascot(st)
@@ -274,22 +313,24 @@ func _draw() -> void:
 		ids.append("remove_ads")
 	var icons := {"skins": "balloon", "themes": "palette", "missions": "list", "remove_ads": "noads"}
 	var span := 600.0 / ids.size()
+	var by := _bottom()
 	for i in ids.size():
 		var cx := 60.0 + span * (i + 0.5)
-		_btn(ids[i], Rect2(cx - 56, 1172, 112, 84), "", false)
-		UI.icon(self, icons[ids[i]], Vector2(cx, 1214 - (4 if ids[i] == "skins" else 0)), 26.0, Color.WHITE)
+		_btn(ids[i], Rect2(cx - 56, 1172 + by, 112, 84), "", false)
+		UI.icon(self, icons[ids[i]], Vector2(cx, 1214 + by - (4 if ids[i] == "skins" else 0)), 26.0, Color.WHITE)
 		if ids[i] == "missions":
 			var badge := Profile.claimable_count()
 			if badge > 0:
-				draw_circle(Vector2(cx + 44, 1178), 18.0, Color("e8553e"))
-				UI.text_center(self, str(badge), Vector2(cx + 44, 1188), 24, Color.WHITE, 40.0)
+				draw_circle(Vector2(cx + 44, 1178 + by), 18.0, Color("e8553e"))
+				UI.text_center(self, str(badge), Vector2(cx + 44, 1188 + by), 24, Color.WHITE, 40.0)
 	if open_panel != "":
 		buttons.clear()     # modal: only panel buttons are live
-		draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 0.45))
+		draw_rect(Rect2(0, -position.y, W, main.view_h), Color(0, 0, 0, 0.45))
 		match open_panel:
 			"skins": _draw_skins(st)
 			"missions": _draw_missions(st)
 			"gift": _draw_gift(st)
+			"notify": _draw_notify(st)
 			"themes": _draw_themes(st)
 			"settings": _draw_settings(st)
 			"lang": _draw_languages(st)
@@ -441,7 +482,7 @@ func _draw_themes(st: ArtStyle) -> void:
 func _draw_settings(st: ArtStyle) -> void:
 	var r := _panel_frame(st, I18n.t("settings"))
 	var y := r.position.y + 140
-	for k in ["sound", "music", "haptics"]:
+	for k in ["sound", "music", "haptics", "notifications"]:
 		_btn(k, Rect2(r.position.x + 60, y, r.size.x - 120, SET_H), "%s: %s" % [I18n.t(k), "✓" if Profile.setting(k) else "—"], false)
 		y += SET_STEP
 	_btn("lang", Rect2(r.position.x + 60, y, r.size.x - 120, SET_H), "%s: %s" % [I18n.t("language"), I18n.lang_name(I18n.lang)], false)
@@ -558,3 +599,13 @@ func _draw_gift(st: ArtStyle) -> void:
 		UI.icon(self, "coin", br.position + Vector2(40, 35), 16.0, Color.WHITE)
 		UI.text_left(self, (I18n.t("buy") + "?") if sure else str(Profile.FREEZE_PRICE), br.position + Vector2(64, 46), 28,
 			Color.WHITE if sure else ink, 120.0)
+
+func _draw_notify(st: ArtStyle) -> void:
+	var r := Rect2(70, 380, W - 140, 520)
+	UI.panel(self, r, st, 0.98)
+	var ink: Color = st.c.ink if st.id != "gece" else Color.WHITE
+	UI.icon(self, "flame", Vector2(W * 0.5, r.position.y + 90), 40.0, Color.WHITE)
+	UI.text_center(self, I18n.t("notif_ask_title"), Vector2(W * 0.5, r.position.y + 190), 40, ink, r.size.x - 60.0)
+	UI.text_wrap(self, I18n.t("notif_ask_body"), r.position + Vector2(40, 250), r.size.x - 80, 26, Color(ink, 0.75))
+	_btn("notif_yes", Rect2(r.position.x + 40, r.end.y - 190, r.size.x - 80, 84), I18n.t("notif_yes"), true)
+	_btn("notif_no", Rect2(r.position.x + 40, r.end.y - 96, r.size.x - 80, 70), I18n.t("notif_no"), false)

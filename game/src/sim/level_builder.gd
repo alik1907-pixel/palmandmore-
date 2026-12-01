@@ -106,6 +106,8 @@ static func mirror(spec: Dictionary) -> Dictionary:
 				row.x1 = w - mx0
 				row.phase = float(row.get("phase", 0.0)) + PI    # mirrored motion
 	out["mirrored"] = true
+	out.erase("intro")            # the element was already introduced in the first pass
+	out["hint"] = ""
 	return out
 
 static func build(spec: Dictionary) -> Dictionary:

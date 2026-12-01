@@ -42,6 +42,32 @@ func _ready() -> void:
 func has_native() -> bool:
 	return native != null
 
+# ------------------------------------------------------------------ reminders
+## Local reminders: rescheduled every time the app goes to the background, so
+## they always count from the last session (rule: Reminders.plan, tested).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		schedule_reminders()
+
+func notifications_enabled() -> bool:
+	return native != null and bool(native.notificationsEnabled())
+
+func request_notifications() -> void:
+	if native != null:
+		native.requestNotificationPermission()
+
+func schedule_reminders() -> void:
+	if native == null:
+		return
+	native.cancelReminders()
+	if not Profile.setting("notifications"):
+		return
+	for r in Reminders.plan(Time.get_datetime_dict_from_system(), Profile.streak_alive()):
+		var text := I18n.t(String(r.key))
+		if not (r.args as Array).is_empty():
+			text = text % r.args
+		native.scheduleReminder(int(r.id), int(r.delay), "ŞİŞ", text)
+
 # ------------------------------------------------------------------ consent / ads
 func _on_consent(can_request: bool) -> void:
 	ads_allowed = can_request

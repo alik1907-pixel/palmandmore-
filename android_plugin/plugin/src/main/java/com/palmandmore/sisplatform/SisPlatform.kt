@@ -338,6 +338,39 @@ class SisPlatform(godot: Godot) : GodotPlugin(godot) {
      * Initializes Firebase from explicit ids (no google-services.json / Gradle plugin needed).
      * Collection starts DISABLED; call setAnalyticsEnabled(true) after the consent flow.
      */
+    // ------------------------------------------------------------- reminders
+    @UsedByGodot
+    fun scheduleReminder(id: Int, delaySec: Int, title: String, body: String) {
+        val a = activity ?: return
+        try { ReminderReceiver.schedule(a.applicationContext, id, delaySec.toLong(), title, body) }
+        catch (e: Throwable) { Log.w(tag, "schedule failed", e) }
+    }
+
+    @UsedByGodot
+    fun cancelReminders() {
+        val a = activity ?: return
+        try { ReminderReceiver.cancelAll(a.applicationContext) } catch (e: Throwable) { Log.w(tag, "cancel failed", e) }
+    }
+
+    @UsedByGodot
+    fun notificationsEnabled(): Boolean {
+        val a = activity ?: return false
+        return try {
+            (a.getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+                .areNotificationsEnabled()
+        } catch (e: Throwable) { false }
+    }
+
+    /** Android 13+: system permission dialog (shown once; later calls are no-ops). */
+    @UsedByGodot
+    fun requestNotificationPermission() = ui {
+        val a = activity ?: return@ui
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            a.requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7301)
+        }
+    }
+
     @UsedByGodot
     fun initFirebase(appId: String, apiKey: String, projectId: String, senderId: String): Boolean {
         val a = activity ?: return false
