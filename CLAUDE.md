@@ -33,6 +33,7 @@ GATE 1: ŞİŞ. GATE 2: Kâğıt Kesik (D13). Durum: `docs/PROGRESS.md`.
 - Fuzz (rastgele dokunuş): `godot --headless --path . -- fuzz <sn> <tohum>` → `FUZZ_DONE ... errors=0`
 - Bellek soak: `godot --headless --path . --fixed-fps 60 -- soak autoplay 1 1.0 5 60` → `SOAK ...` satırları
 - Tek test dosyası/test: `-s res://tools/run_tests.gd -- test_sim` (alt dize filtresi; betik hatası testi düşürür)
+- Tanıtım videosu (30 sn TR/EN): `python3 scripts/promo.py <kareler> media/store` (aynı kareler)
 - Mağaza ekran görüntüleri (8×TR/EN): kareleri yakala (`scripts/store_shots.py` başındaki komutlar) → `python3 scripts/store_shots.py <kareler> media/store/screens`
 - Mağaza görüntüsü/video kaydı: `scripts/capture.sh <dizin> <kare> <fps> [demo] [lang xx] [style s] (shot home|skins|themes|settings | autoplay ...)`
 - Kısa video klipleri: `scripts/director.py [tarif...]` → `media/clips/` + `clips.csv`

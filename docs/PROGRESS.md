@@ -26,7 +26,7 @@ Kod, içerik, mağaza materyali ve yayın paketi hazır. Kalan işlerin hepsi ya
 - **15 dil** (D20): arayüz, bölüm ve tema adları, paylaşım metinleri, mağaza metinleri; Ayarlar → Dil paneli. Ana dil kontrolü DOĞRULANMADI.
 - Ana menü (canlı maskot), bölüm ızgarası, ★ sistemi (par = uzman süresi), günlük kuyu (60 doğrulanmış bölüm), seri, kostüm/tema kilitleri, paylaşım metni (8 dil), değerlendirme isteği.
 - Olay şeması uygulandı (KPI.md), olaylar cihazda tutuluyor.
-- [ ] Haftalık lig / küresel patlama ısı haritası: backend gerekir (D17). Olaylar konumla kaydediliyor.
+- [ ] Haftalık lig / küresel patlama ısı haritası: backend gerekir (D17). Olaylar konumla kaydediliyor. Supabase'te ayrı ücretsiz proje ("sis-game") açma denemesi güvenlik denetimince engellendi; yapımcı onayıyla yapılacak.
 - [x] **~1950 bölümlük kampanya**: 15 el yapımı + 35 seçilmiş + 952 bankadan (her biri uzman botla çözüldü) + aynalı ikinci tur; ortalama par 25,6 sn. 60 günlük kuyu ayrıca (D23, D24).
 - [x] **Jeton ekonomisi + günlük görevler + jeton mağazası** (12 yeni balon, temalar jetonla), "2× jeton" ödüllü reklamı; enerji/can yok (D25).
 - [x] **Yazı boyutu ayarı** (Normal/Büyük/Çok büyük, taşan metin otomatik küçülür) (D21).
@@ -54,7 +54,10 @@ Kod, içerik, mağaza materyali ve yayın paketi hazır. Kalan işlerin hepsi ya
 ## M7 — Mağaza ve politika: HAZIR (yükleme yapımcıda)
 - 15 dilde mağaza metni (sınırlar kodla doğrulandı), ekran görüntüleri TR/EN (8'er), öne çıkan görsel TR/EN, 30 sn tanıtım videosu TR/EN, ikon 512.
 - Gizlilik politikası (TR/EN), beyan cevapları, Veri Güvenliği, kapalı test planı ve geri bildirim formu: LAUNCH.md.
-- [ ] Gizlilik politikasının herkese açık URL'si, geliştirici e-postası, (önerilen) alan adı + app-ads.txt.
+- [x] 2026-12-01: ekran görüntüleri (8×TR/EN) ve 30 sn tanıtım videoları yeni sürümle yenilendi (jeton, kayan diken, yukarı rüzgâr, hediye, 22 balon); `scripts/store_shots.py` ve `scripts/promo.py` ile yeniden üretilebilir.
+- [x] Gizlilik politikasında iletişim: Play sayfasındaki geliştirici e-postası + repo "issues" sayfası (kişisel e-posta açığa çıkarılmadı).
+- [ ] Gizlilik politikasının herkese açık URL'si: repo herkese açık → GitHub Pages ile ücretsiz yayınlanabilir (Settings → Pages → Branch: claude/modest-archimedes-vmiyyo, /docs → `.../palmandmore-/privacy.html`). Bu oturumda otomatik açma güvenlik denetimince engellendi; yapımcının tek tıkla açması gerekiyor.
+- [ ] (önerilen) alan adı + app-ads.txt.
 
 ## M8 — Büyüme: ARAÇLAR HAZIR
 - Yönetmen modu (`scripts/director.py`): tarif başına otomatik tur bulma → kayıt → olay anına göre kesme → kanca başlığı → klip + paylaşım metni (`media/clips/clips.csv`).
