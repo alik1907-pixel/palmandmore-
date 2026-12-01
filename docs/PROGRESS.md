@@ -64,6 +64,12 @@ Kod, içerik, mağaza materyali ve yayın paketi hazır. Kalan işlerin hepsi ya
 - Yayıncı sunumu taslağı: PUBLISHER_PITCH.md (yumuşak lansman verisiyle doldurulacak).
 - [ ] Kapalı test (12 kişi × 14 gün) → yumuşak lansman → KPI kapıları: yapımcı hesabı ve zaman gerekiyor.
 
+## Yayın öncesi denetim (2026-12-01)
+- **Bulunan ve düzeltilen:** 20:9 telefonlarda alt boş şerit + sıkışık menü (D31); çentik altında kalan üst düğmeler (D31); İngilizce öne çıkan görselde kesik slogan (D34); aynalı turda tekrar "YENİ" şeridi; günlük kuyuda asist turun rekor sayılması.
+- **Doğrulanan:** Android 16 geri hareketi (Godot OnBackPressedDispatcher kullanıyor), 64-bit kütüphaneler 16 KB hizalı, hedef API 36, AAB imzalı, 83 MB (< 150 MB).
+- **Eklenen:** günlük hatırlatma bildirimi (D32), en iyi turun hayaletiyle yarış (D33), 15 dilde ekran görüntüsü + öne çıkan görsel (D34), `scripts/preflight.py`.
+- Testler 35/35, selftest, fuzz 0 hata.
+
 ## Bilinen eksikler ve riskler
 - Bot ≠ insan: ilk 9 bölüm botlara göre kolay; gerçek veriyle ayarlanacak.
 - Hindi/japonca/çince/tayca glifler Android sistem fontuna dayanıyor (cihazda DOĞRULANMADI).

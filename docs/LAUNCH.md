@@ -20,6 +20,9 @@ Bu bulut oturumu Play Console'a, AdMob'a veya senin hesaplarına giriş yapamaz.
 4. **Gizlilik politikasını herkese açık bir adrese koy.** Seçenekler: GitHub Pages (`docs/privacy.html`), Google Sites veya kendi alan adın. `[GELİŞTİRİCİ E-POSTASI]` alanını doldur.
 5. **app-ads.txt:** AdMob, Play listesindeki "geliştirici web sitesi" alanında bir alan adı ister ve kökte `app-ads.txt` arar. Alan adın yoksa reklam geliri sınırlanabilir. Basit bir alan adı + GitHub Pages yeterli. DOĞRULANMADI: AdMob'un güncel zorunluluk düzeyi.
 
+## 1b. Gizlilik politikası bağlantısı (1 dakika)
+GitHub → `palmandmore-` deposu → **Settings → Pages** → Source: *Deploy from a branch* → Branch: `claude/modest-archimedes-vmiyyo`, klasör `/docs` → Save. Birkaç dakika sonra `https://alik1907-pixel.github.io/palmandmore-/privacy.html` açılır; bu adres oyunda ve Play Console'da kullanılıyor (dal `main`'e birleşince kaynağı `main` yap).
+
 ## 2. Gerçek kimlikleri koyma (bana söyle, ben yaparım ya da sen düzenle)
 `game/data/platform.json`:
 - `admob_app_id` → AdMob uygulama kimliğin (`ca-app-pub-XXXX~YYYY`)
@@ -90,5 +93,7 @@ Sonra: `scripts/build_release.sh`. **Test kimlikleriyle canlıya çıkma; kendi 
 - [ ] `export_presets.cfg` → `version/code` +1, `version/name`
 - [ ] `game` içinde testler: `godot --headless --path . -s res://tools/run_tests.gd` → 0 hata
 - [ ] `scripts/build_release.sh` → AAB
+- [ ] `python3 scripts/preflight.py --online` → 0 FAIL (test reklam kimlikleri, gizlilik URL'si, 16 KB hizalama, imza, çeviriler, mağaza görselleri, git'te sır)
+- [ ] Telefonda 1 dakikalık kontrol: ilk açılış 1. bölüm; geri tuşu/hareketi (Android 16); çentikli ekranda üst düğmeler görünür; 4. bölümden sonra bildirim sorusu → izin → ertesi gün bildirim geliyor
 - [ ] Play Console → iç test kanalına yükle → ön lansman raporu (çökme/ANR) temiz
 - [ ] Kapalı teste terfi
