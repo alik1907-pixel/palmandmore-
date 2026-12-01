@@ -35,6 +35,9 @@ Tek tuşla şişip sönen jöle bir balonu dikenli, rüzgârlı, daracık bir ku
 | Diken tavanı (bar) | 9 | Süzülme: havada durup rüzgârla kenara kaymak |
 | Dikenli boğaz (40 px güvenli yaka + diken) | 10 | Ortalanmış ve ölçülü boyutla tırmanmak |
 | Kombinasyonlar | 11–15 | Ustalık |
+| Jeton (yolda + riskli) | 1 (ipucu 2'de) | İsteğe bağlı risk/ödül: dikene yakın jeton = cesaret |
+| Kayan diken çubuğu | 51 (tanıtım bölümü) | Zamanlama: küçül, bekle, açıklıkta yüksel |
+| Yukarı rüzgâr (baca) | 57 (tanıtım bölümü) | Ters sezgi: küçülünce yükselmek |
 
 ## 5. Döngüler
 - **Çekirdek (30 sn):** bölüm → başarı/patlama → anında yeniden (≤ 0,5 sn) veya sonraki bölüm.
@@ -90,6 +93,14 @@ Tek tuşla şişip sönen jöle bir balonu dikenli, rüzgârlı, daracık bir ku
 - **Jeton:** bölüm 5+5×★, günlük ilk +50, görevler, "2× jeton" ödüllü reklamı. Ana menü üstte ★ ve jeton.
 - **Günlük görevler (3/gün):** bölüm geç, yıldız topla, sıkış, günlük kuyu, 3★, kıl payı; "hepsini bitir" bonusu; yenilenme sayacı.
 - **Mağaza:** 22 balon (10 kazanılan + 12 jetonla), 3 tema (yıldız / jeton / IAP). Sayfalı panel, iki dokunuşla satın alma.
+- **Bölüm içi jetonlar (D27):** her kapının ardında yol jetonu, dikenli huni kenarında riskli jeton, rüzgârda ve kayan çubuk yolunda jeton. Her biri bitişte +2; patlarsan sayılmaz. HUD'da "3/9" sayacı. Bölümü %100 toplamak ikinci bir hedef (3★ hızla çelişebilir → strateji seçimi).
+- **Günlük hediye takvimi (D28):** 7 gün (20→150 jeton), 7. gün seri koruyucu. Gün kaçırınca sıfırlanmaz. 3. bölümden sonra açılır, günde bir kez kendiliğinden gösterilir.
+- **Seri koruyucu (D28):** günlük kuyuyu kaçırdığın her gün için bir koruyucu harcanır; en fazla 2 tutulur; 400 jeton ya da 7. gün hediyesi.
+
+## 16. İlk deneyim ve cila (D29)
+- İlk açılış doğrudan 1. bölüm (menü yok); ekran geçişlerinde yumuşak karartma.
+- Bölüm başında ad şeridi; tanıtım bölümlerinde "YENİ: …" satırı + yazısız el ipucu.
+- Sıkışma/kıl payında yüzen metin ("Sıkış!", "Kıl payı!"), jeton toplayınca HUD'a uçan jeton, sonuçta yıldızların sesle tek tek gelmesi.
 
 ## 14. Ses ve müzik (M3, uygulandı)
 - SFX: sentez (patlama, gıcırtı, sıkışma, tıslama/söndürme döngüleri, rüzgâr, tik, vınlama, arpej).

@@ -1,6 +1,6 @@
 # PROGRESS.md — Milestone durumu
 
-_Son güncelleme: 2026-11-26_
+_Son güncelleme: 2026-12-01_
 
 ## Özet
 Kod, içerik, mağaza materyali ve yayın paketi hazır. Kalan işlerin hepsi yapımcının kimliği, hesabı ya da cihazını gerektiriyor: Play Console, AdMob, gizlilik politikasını yayınlama, telefon testi, 12 kişilik kapalı test. Adım adım rehber: **docs/LAUNCH.md**.
@@ -31,6 +31,9 @@ Kod, içerik, mağaza materyali ve yayın paketi hazır. Kalan işlerin hepsi ya
 - [x] **Jeton ekonomisi + günlük görevler + jeton mağazası** (12 yeni balon, temalar jetonla), "2× jeton" ödüllü reklamı; enerji/can yok (D25).
 - [x] **Yazı boyutu ayarı** (Normal/Büyük/Çok büyük, taşan metin otomatik küçülür) (D21).
 - [x] **Firebase Analytics** köprüsü hazır; yapımcının Firebase kimlikleriyle açılır (D22, LAUNCH §2b).
+- [x] **Strateji derinliği (D27):** bölüm içi jetonlar (yol + riskli), kayan diken çubukları, yukarı rüzgâr bacaları; 51 ve 57'de tanıtım bölümleri; banka bu öğelerle yeniden üretildi ve her bölüm yine uzman botla çözüldü.
+- [x] **Tutma (D28):** 7 günlük hediye takvimi (sıfırlanmaz), seri koruyucu (en fazla 2, 400 jeton veya 7. gün).
+- [x] **İlk deneyim ve cila (D29):** ilk açılış doğrudan 1. bölüm, geçiş karartması, bölüm adı şeridi, "YENİ" tanıtımları, yüzen "Sıkış!/Kıl payı!", HUD'a uçan jeton, sırayla gelen yıldızlar.
 
 ## M5 — Gelir: TAMAM (test kimlikleriyle)
 - SisPlatform Android eklentisi: UMP onayı, AdMob ödüllü + geçiş reklamı, Play Billing (3 ürün, onaylama, geri yükleme), paylaşım, uygulama içi değerlendirme.
@@ -40,7 +43,9 @@ Kod, içerik, mağaza materyali ve yayın paketi hazır. Kalan işlerin hepsi ya
 
 ## M6 — Kalite: TAMAM (cihaz ölçümleri hariç)
 - 24 otomatik test yeşil (50 bölüm + banka örneklemi + aynalıları uzman tarafından çözülüyor, ayna yansıması, görev/mağaza ekonomisi, çeviri, Firebase kapısı, yazı sığdırma): replay determinizmi, kurallar, 15 bölüm + günlük havuz örneklemi çözülebilir, profil/seri kuralları, i18n tamlığı, yapılandırma.
-- Uçtan uca arayüz öz-testi (`-- selftest`) yeşil, çıkışta sızıntı yok.
+- Uçtan uca arayüz öz-testi (`-- selftest`) yeşil, çıkışta sızıntı yok (hediye paneli dahil).
+- **Fuzz (D30):** 700+ rastgele eylem (dokunuş, uzun basma, buton, geri) → 0 motor hatası (ilk koşuda bulunan çizim hatası düzeltildi).
+- **Soak (D30):** bot art arda 60 bölüm oynarken bellek ~52 MB sabit, yetim düğüm 0.
 - Android davranışları: geri tuşu, arka plana atılınca basılı tutmanın bırakılması, çoklu parmak, atomik kayıt.
 - AAB 57 MB (iki mimari; cihaz başına ~25–30 MB indirme, tahmin).
 - [ ] adb ölçümleri (soğuk açılış, monkey, bellek), Android Vitals: telefon + Play ön lansman raporu gerekiyor.

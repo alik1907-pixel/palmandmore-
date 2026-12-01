@@ -5,7 +5,7 @@ Google Play için özgün, hibrit-gündelik (hybrid-casual) Android oyunu. Hedef
 Yapımcı kod yazmaz; GATE noktalarında ve riskli işlemlerde onay verir. Ayrıntılı görev tanımı: `docs/BRIEF.md`.
 
 ## Aktif milestone
-**M2–M8 yapılabilir kısmı tamam; yapımcı hesap işlemleri ve cihaz testi bekleniyor** (docs/LAUNCH.md).
+**M2–M8 yapılabilir kısmı tamam + derinlik/tutma güncellemesi (D27–D30); yapımcı hesap işlemleri ve cihaz testi bekleniyor** (docs/LAUNCH.md).
 GATE 1: ŞİŞ. GATE 2: Kâğıt Kesik (D13). Durum: `docs/PROGRESS.md`.
 
 ## Teknoloji yığını
@@ -30,6 +30,9 @@ GATE 1: ŞİŞ. GATE 2: Kâğıt Kesik (D13). Durum: `docs/PROGRESS.md`.
 - APK telefon testi (eklentili, Gradle): `--export-debug "Android Gradle APK" ../build/android/sis-gradle-debug.apk`
 - Yayın AAB (imzalı): `scripts/build_release.sh` (anahtar `secrets/`, git'te yok)
 - Uçtan uca arayüz testi: `cd game && godot --headless --path . -- selftest` → `SELFTEST_DONE`, hata yok
+- Fuzz (rastgele dokunuş): `godot --headless --path . -- fuzz <sn> <tohum>` → `FUZZ_DONE ... errors=0`
+- Bellek soak: `godot --headless --path . --fixed-fps 60 -- soak autoplay 1 1.0 5 60` → `SOAK ...` satırları
+- Tek test dosyası/test: `-s res://tools/run_tests.gd -- test_sim` (alt dize filtresi; betik hatası testi düşürür)
 - Mağaza görüntüsü/video kaydı: `scripts/capture.sh <dizin> <kare> <fps> [demo] [lang xx] [style s] (shot home|skins|themes|settings | autoplay ...)`
 - Kısa video klipleri: `scripts/director.py [tarif...]` → `media/clips/` + `clips.csv`
 - Kampanya bölümü üretimi: `-s res://tools/gen_levels.gd -- <adet> <tohum> <d_min> <d_max> <çıktı.json>` → `scripts/select_levels.py <ilk> <son> aday*.json` → `game/data/levels/NN.json` (sonra testler)

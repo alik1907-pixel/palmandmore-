@@ -114,3 +114,27 @@
 
 ## D26 — x86_64 mimarisi eklendi · 2026-11-26
 - Yapımcı testi PC'deki Android emülatöründe yapacak; emülatörler çoğunlukla x86_64. Tüm preset'lere x86_64 eklendi (ARM'a ek). Play AAB'si cihaza göre böldüğü için telefon indirmelerini büyütmez; Chromebook ve emülatör desteği gelir. Hafif APK 58 → 87 MB.
+
+## D27 — Strateji derinliği: jetonlar, kayan diken, yukarı rüzgâr · 2026-12-01
+- İstek: "daha kapsamlı ve stratejik". Tek tuş korunarak üç yeni karar katmanı eklendi:
+  - **Bölüm içi jetonlar:** geometriden otomatik ve deterministik yerleşim (kapı sonrası yol jetonu, dikenli huni kenarında riskli jeton, rüzgâr bölgesinde, kayan çubuk yolunda). Duvara ≥34 px, dikene ≥30 px, birbirine ≥60 px. Toplamak isteğe bağlı; hız (★) ile açgözlülük (jeton) arasında seçim. Bitişte her biri +2 (patlarsan yok).
+  - **Kayan diken çubuğu (mover):** sinüsle sağa-sola giden diken; yuvalarından duvara girerek ortayı tamamen açar. Zamanlama (bekle-geç) öğretir. Simülasyonda kare numarasının fonksiyonu → tekrar (replay) ve klonlama deterministik kalır.
+  - **Yukarı rüzgâr (updraft):** dinlenen balondan dar bacanın altında; küçük balonu yukarı taşır. Ters sezgi: "küçül ki yüksel".
+- Banka (51+) yeniden üretildi: 51 = kayan diken tanıtımı, 57 = yukarı rüzgâr tanıtımı (kısa, tek fikir, el ipucu); öğeler ancak tanıtımdan sonra karışıma girer. Her bölüm yine uzman botla çözülüyor.
+- Ayna turunda (banka × 2) çubuk fazı π kaydırılır, rüzgâr yönü çevrilir; test: aynalı çubuk her karede yansıma.
+- Sınır: ilk 50 bölüm değişmedi (jetonlar dışında); yeni öğeler bilinçli olarak 51'den sonra, yani orta-vadeli oyuncuya "yeni şey" olarak geliyor.
+
+## D28 — Tutma: 7 günlük hediye takvimi + seri koruyucu · 2026-12-01
+- Takvim gün kaçırınca sıfırlanmaz (kayıp korkusu baskısı kurmuyoruz; karanlık kalıp yok). 7. gün seri koruyucu verir.
+- Seri koruyucu: günlük kuyu serisini kaçırılan her gün için bir koruyucu harcayarak korur; en fazla 2; 400 jeton. Koruyucu yetmiyorsa harcanmaz (boşa gitmez).
+- Hediye 3. bölüm açılmadan görünmez (ilk dakikalar oyuna ayrılıyor), sonra günde bir kez ana menüde kendiliğinden açılır; üst çubukta hediye kutusu ve rozet.
+
+## D29 — İlk deneyim (FTUE) ve cila · 2026-12-01
+- İlk açılış doğrudan 1. bölüm: mağaza yüklemesinden sonraki ilk dokunuş oyun olsun (D1 tutma için en önemli an).
+- Kısa karartmalı ekran geçişi (0,22 sn), bölüm adı şeridi, 2. bölümde jeton ipucu, tanıtım bölümlerinde "YENİ" satırı.
+- Ödül anları: yıldızlar 0,32 sn arayla sesle; jeton HUD'a uçar; sıkışma/kıl payı yüzen metin (bot videolarında da görünür → reklam kliplerine katkı).
+
+## D30 — Kalite güvencesi: fuzz + soak · 2026-12-01
+- `-- fuzz <sn> <tohum>`: rastgele dokunuş/basılı tutma/buton/geri tuşu; motor hata günlüğünü sayar. İlk koşu gerçek bir hata buldu (desen kırpmasından kalan ince çokgen üçgenlenemiyordu → çizilmiyordu); düzeltildi, 700+ eylemde 0 hata.
+- `-- soak`: otomatik oynarken 20 sn'de bir bellek/nesne/düğüm/yetim sayısı.
+- Test koşucusu artık bir test içinde betik hatası olursa testi BAŞARISIZ sayıyor (önceden sessizce geçebiliyordu).
