@@ -109,7 +109,7 @@ func _spike_danger(c: BalloonSim) -> float:
 	var p := c.center()
 	var r := c.radius()
 	var danger := 0.0
-	for sp in c.spikes:
+	for sp in c.spikes_now():
 		var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, sp[0], sp[1])) - r
 		if d < _spike_margin:
 			danger += _spike_margin - d

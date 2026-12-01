@@ -9,6 +9,11 @@ extends RefCounted
 ##   wind  {dir:-1|1, strength?:px/s², space}      zone covers the space it advances
 ##   bar   {x0, x1, space}                         horizontal spike bar
 ##   strip {side:"L"|"R", length, space}           spike strip on a side wall, going up
+##   wind  {up: px/s², space, overlap?}            updraft zone (lifts even a deflated balloon);
+##                                                 overlap extends it down over earlier rows
+##   mover {len, x0?, x1?, period (frames), phase?, space}   spike bar sliding left↔right
+## Coins are placed automatically (path coins above gates + risky coins near
+## hazards), deterministic from the geometry; collecting is optional.
 
 const SIDE_L := 40.0
 const SIDE_R := 680.0
@@ -87,13 +92,19 @@ static func mirror(spec: Dictionary) -> Dictionary:
 			"gate":
 				row.x = w - float(row.x)
 			"wind":
-				row.dir = -float(row.dir)
+				if row.has("dir"):
+					row.dir = -float(row.dir)
 			"bar":
 				var x0 := float(row.x0)
 				row.x0 = w - float(row.x1)
 				row.x1 = w - x0
 			"strip":
 				row.side = "R" if String(row.side) == "L" else "L"
+			"mover":
+				var mx0 := float(row.get("x0", SIDE_L))
+				row.x0 = w - float(row.get("x1", SIDE_R))
+				row.x1 = w - mx0
+				row.phase = float(row.get("phase", 0.0)) + PI    # mirrored motion
 	out["mirrored"] = true
 	return out
 
@@ -103,6 +114,8 @@ static func build(spec: Dictionary) -> Dictionary:
 	var winds: Array = []
 	var gates: Array = []
 	var bars: Array = []
+	var movers: Array = []
+	var coin_wish: Array = []
 	var start := Vector2(float(spec.get("start_x", 360.0)), START_Y)
 	var y := START_Y - 180.0
 	for row in spec.rows:
@@ -140,16 +153,44 @@ static func build(spec: Dictionary) -> Dictionary:
 						walls.append([Vector2(gx - half, y), Vector2(gx - half, y - throat)])
 						walls.append([Vector2(gx + half, y), Vector2(gx + half, y - throat)])
 				gates.append({"x": gx, "y": y, "gap": float(row.gap), "throat": throat, "spiked": spiked})
+				coin_wish.append(Vector2(gx, y - throat - 70.0))   # path coin just past the gap
+				if spiked:
+					# risky coin hugging the spiked part of the funnel (alternating sides)
+					var side_r := -1.0 if gates.size() % 2 == 0 else 1.0
+					var wx := SIDE_L if side_r < 0.0 else SIDE_R
+					var inner_r := Vector2(gx + side_r * half, y)
+					var outer_r := Vector2(wx, y + maxf(FUNNEL_DROP, absf(wx - inner_r.x) * 0.65))
+					var t_r := clampf(1.0 - FUNNEL_SAFE / maxf(absf(outer_r.x - inner_r.x), 1.0), 0.0, 1.0)
+					var mid_r := outer_r.lerp(inner_r, t_r)
+					var dir_r := (inner_r - outer_r).normalized()
+					var below := Vector2(-dir_r.y, dir_r.x)
+					if below.y < 0.0:
+						below = -below
+					coin_wish.append(mid_r + below * 58.0)
 				y -= throat
 			"wind":
 				var top := y - space
-				var strength := float(row.get("strength", DEFAULT_WIND)) * float(row.dir)
-				winds.append({"rect": Rect2(SIDE_L, top, SIDE_R - SIDE_L, y - top), "accel": strength})
+				var strength := float(row.get("strength", DEFAULT_WIND)) * float(row.get("dir", 0.0))
+				var up := float(row.get("up", 0.0))
+				var overlap := float(row.get("overlap", 0.0))   # extend the zone down over earlier rows
+				var rect := Rect2(SIDE_L, top, SIDE_R - SIDE_L, y - top + overlap)
+				winds.append({"rect": rect, "accel": strength, "up": up})
+				if up > 0.0:
+					coin_wish.append(rect.get_center())
+				else:
+					coin_wish.append(Vector2(360.0 + signf(strength) * 190.0, rect.get_center().y))
 				y = top
+			"mover":
+				y -= space
+				movers.append({"y": y, "len": float(row.len), "x0": float(row.get("x0", SIDE_L)),
+					"x1": float(row.get("x1", SIDE_R)), "period": float(row.period), "phase": float(row.get("phase", 0.0))})
+				coin_wish.append(Vector2(360.0, y + 6.0))       # on the mover's track: timing risk
 			"bar":
 				y -= space
 				spikes.append([Vector2(float(row.x0), y), Vector2(float(row.x1), y)])
 				bars.append({"x0": float(row.x0), "x1": float(row.x1), "y": y})
+				var open_x := float(row.x1) + 70.0 if float(row.x0) <= SIDE_L + 1.0 else float(row.x0) - 70.0
+				coin_wish.append(Vector2(open_x, y + 64.0))
 			"strip":
 				y -= space
 				var sx := SIDE_L + 2.0 if String(row.side) == "L" else SIDE_R - 2.0
@@ -158,9 +199,36 @@ static func build(spec: Dictionary) -> Dictionary:
 	walls.append([Vector2(SIDE_L, START_Y + 200.0), Vector2(SIDE_L, finish_y - 600.0)])
 	walls.append([Vector2(SIDE_R, START_Y + 200.0), Vector2(SIDE_R, finish_y - 600.0)])
 	walls.append([Vector2(SIDE_L, START_Y + 120.0), Vector2(SIDE_R, START_Y + 120.0)])
+	var coins := _place_coins(coin_wish, walls, spikes, finish_y) if bool(spec.get("coins", true)) else []
 	return {
-		"name": spec.get("name", ""), "hint": spec.get("hint", ""), "start": start,
+		"name": spec.get("name", ""), "hint": spec.get("hint", ""), "intro": spec.get("intro", ""), "start": start,
 		"overpop": bool(spec.get("overpop", true)),
 		"finish_y": finish_y, "walls": walls, "spikes": spikes, "winds": winds,
-		"gates": gates, "bars": bars,
+		"gates": gates, "bars": bars, "movers": movers, "coins": coins,
 	}
+
+## Keeps only coins inside the shaft that are not buried in geometry.
+static func _place_coins(wish: Array, walls: Array, spikes: Array, finish_y: float) -> Array:
+	var out: Array = []
+	for c in wish:
+		var p: Vector2 = c
+		if p.x < SIDE_L + 40.0 or p.x > SIDE_R - 40.0 or p.y < finish_y + 40.0:
+			continue
+		var ok := true
+		for w in walls:
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, w[0], w[1])) < 34.0:
+				ok = false
+				break
+		if ok:
+			for sp in spikes:
+				if p.distance_to(Geometry2D.get_closest_point_to_segment(p, sp[0], sp[1])) < 30.0:
+					ok = false
+					break
+		if ok:
+			for q in out:
+				if p.distance_to(q) < 60.0:
+					ok = false
+					break
+		if ok:
+			out.append(p)
+	return out

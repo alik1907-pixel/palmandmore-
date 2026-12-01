@@ -31,6 +31,7 @@ extends Resource
 @export_group("Rules")
 @export var near_miss_px := 12.0
 @export var hard_hit_speed := 220.0
+@export var coin_radius := 16.0         # collect when the balloon edge reaches a coin
 
 static func load_default() -> Tuning:
 	return load("res://data/tuning.tres") as Tuning

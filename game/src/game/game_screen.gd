@@ -6,6 +6,7 @@ const W := 720.0
 const H := 1280.0
 const SNAPSHOT_EVERY := 30
 const CONTINUE_REWIND := 3          # snapshots back (~1.5 s) when patching
+const COIN_VALUE := 2               # jeton per collected in-level coin (paid on finish)
 
 var main: Node
 var mode := "level"                 # level | daily
@@ -43,6 +44,13 @@ var _last_tick := 0.0
 var _vfx_rng := RandomNumberGenerator.new()
 var _logged_end := false
 var _touches := {}
+var floaters: Array = []             # {text, p (world), life, col}
+var coin_flies: Array = []           # {from (screen), t 0..1}
+var coin_bump := 0.0
+var intro_t := 0.0                   # seconds since (re)start, drives the intro banner
+var stars_shown := 0
+var _last_float := -9.0
+const HUD_COIN := Vector2(138, 124)
 
 func _notification(what: int) -> void:
 	# app sent to background / lost focus: the release event never arrives
@@ -75,6 +83,10 @@ func _start() -> void:
 	continued = false
 	result = {}
 	_logged_end = false
+	intro_t = 0.0
+	stars_shown = 0
+	floaters.clear()
+	coin_flies.clear()
 	wind_streaks.clear()
 	for i in 40:
 		wind_streaks.append(Vector2(_vfx_rng.randf_range(40, 680), _vfx_rng.randf_range(0, H)))
@@ -185,6 +197,10 @@ func _physics_process(dt: float) -> void:
 	elif sim.state != "play":
 		sfx.silence()
 		end_timer += dt
+		if sim.state == "won" and stars_shown < int(result.get("stars", 0)) and end_timer > _star_time(stars_shown):
+			stars_shown += 1
+			sfx.play("tick", 1.4 + 0.35 * stars_shown, 0.0)
+			_vibrate(15, 0.4)
 		if bot != null and end_timer > 1.6:
 			_auto_advance()
 	_update_vfx(dt)
@@ -210,6 +226,9 @@ func _auto_advance() -> void:
 	seed(int(auto.seed))
 	bot = BalloonPlanner.new(float(auto.skill), int(auto.seed))
 	_start()
+
+func _star_time(i: int) -> float:
+	return 0.7 + 0.32 * i
 
 func _stars_for(seconds: float) -> int:
 	if continued:
@@ -250,9 +269,16 @@ func _handle_events(evs: Array) -> void:
 					Profile.mission_add("squeeze")
 				_vibrate(20, 0.5)
 				_burst(e.at, 8, st.c.finish, 220.0, 3.5)
+				_float_text(I18n.t("fx_squeeze"), e.at, st.c.finish)
+			"coin":
+				sfx.play("tick", 2.2, -2.0)
+				_burst(e.at, 10, Color("ffd760"), 260.0, 4.0)
+				coin_flies.append({"from": (e.at as Vector2) + Vector2(0, -cam_y), "t": 0.0})
+				_vibrate(8, 0.3)
 			"near_miss":
 				slowmo = 24
 				sfx.play("whoosh")
+				_float_text(I18n.t("fx_close"), e.at, st.c.hot)
 				if bot == null:
 					Profile.mission_add("near_miss")
 			"won":
@@ -269,10 +295,10 @@ func _on_won() -> void:
 	var stars := _stars_for(sec)
 	result = {"sec": sec, "stars": stars}
 	if bot != null:
-		result.coins = Profile.level_coins(stars)     # display only (videos); nothing saved
+		result.coins = Profile.level_coins(stars) + sim.coins_got * COIN_VALUE     # display only (videos)
 		result.doubled = false
 		return
-	var coins := Profile.level_coins(stars)
+	var coins := Profile.level_coins(stars) + sim.coins_got * COIN_VALUE
 	Profile.mission_add("stars", stars)
 	if stars == 3:
 		Profile.mission_add("three_star")
@@ -310,7 +336,24 @@ func _burst(at: Vector2, n: int, col: Color, speed: float, size: float) -> void:
 		particles.append({"p": at, "v": Vector2.from_angle(a) * _vfx_rng.randf_range(speed * 0.3, speed),
 			"life": _vfx_rng.randf_range(0.4, 0.9), "size": size * _vfx_rng.randf_range(0.6, 1.3), "col": col, "g": 900.0, "spin": false})
 
+func _float_text(text: String, at: Vector2, col: Color) -> void:
+	if t_anim - _last_float < 0.9 or bot != null and auto.has("quiet"):
+		return
+	_last_float = t_anim
+	floaters.append({"text": text, "p": at + Vector2(0, -70), "life": 1.0, "col": col})
+
 func _update_vfx(dt: float) -> void:
+	intro_t += dt
+	for fl in floaters:
+		fl.p.y -= 70.0 * dt
+		fl.life -= dt * 0.9
+	floaters = floaters.filter(func(fl): return fl.life > 0.0)
+	for cf in coin_flies:
+		cf.t += dt * 2.4
+		if cf.t >= 1.0:
+			coin_bump = 1.0
+	coin_flies = coin_flies.filter(func(cf): return cf.t < 1.0)
+	coin_bump = move_toward(coin_bump, 0.0, dt * 4.0)
 	for p in particles:
 		p.v.y += p.g * dt
 		p.p += p.v * dt
@@ -360,6 +403,21 @@ func _draw() -> void:
 		st.draw_wall(self, w[0] + off, w[1] + off)
 	for s in sim.spikes:
 		st.draw_spikes(self, s[0] + off, s[1] + off)
+	for i in sim.movers.size():
+		var m: Dictionary = sim.movers[i]
+		var my := float(m.y)
+		var tx0 := maxf(float(m.x0), 40.0)
+		var tx1 := minf(float(m.x1), 680.0)
+		draw_line(Vector2(tx0 + 6.0, my) + off, Vector2(tx1 - 6.0, my) + off, Color(st.c.ink, 0.18), 4.0)
+		for sx in [40.0, 680.0]:      # slots in the walls the bar slides into
+			if (sx == 40.0 and float(m.x0) < 40.0) or (sx == 680.0 and float(m.x1) > 680.0):
+				draw_rect(Rect2(Vector2(sx - 5.0, my - 9.0) + off, Vector2(10.0, 18.0)), Color(st.c.ink, 0.55))
+		var seg := sim.mover_segment(i, sim.frame)
+		var a := Vector2(maxf(seg[0].x, 40.0), my)
+		var b := Vector2(minf(seg[1].x, 680.0), my)
+		if b.x - a.x > 4.0:
+			st.draw_spikes(self, a + off, b + off)
+	_draw_coins(off)
 	var bc := _balloon_color()
 	for i in trail.size():
 		var a := 0.18 * (1.0 - float(i) / trail.size())
@@ -372,8 +430,20 @@ func _draw() -> void:
 			draw_rect(Rect2(p.p + off - Vector2(p.size, p.size * 0.5), Vector2(p.size * 2.0, p.size)), col)
 		else:
 			draw_circle(p.p + off, p.size, col)
+	for fl in floaters:
+		var fa := clampf(fl.life * 2.0, 0.0, 1.0)
+		var fs := 1.0 + 0.25 * maxf(0.0, fl.life - 0.8) * 5.0
+		UI.text_center(self, fl.text, fl.p + off + Vector2(3, 3), int(40 * fs), Color(0, 0, 0, 0.25 * fa))
+		UI.text_center(self, fl.text, fl.p + off, int(40 * fs), Color(fl.col, fa))
 	_draw_hints()
 	_draw_hud()
+	_draw_intro_banner()
+	for cf in coin_flies:
+		var k: float = ease(cf.t, 0.5)
+		var from: Vector2 = cf.from
+		var mid := from.lerp(HUD_COIN, 0.5) + Vector2(80, -60)
+		var p := from.lerp(mid, k).lerp(mid.lerp(HUD_COIN, k), k)
+		UI.icon(self, "coin", p, 16.0 - 4.0 * k, Color.WHITE)
 	if flash > 0.0:
 		draw_rect(Rect2(0, 0, W, H), Color(1, 1, 1, flash * 0.35))
 	if sim.state != "play" and end_timer > 0.35:
@@ -384,11 +454,35 @@ func _draw_winds(off: Vector2) -> void:
 		var r: Rect2 = w.rect
 		draw_rect(Rect2(r.position + off, r.size), Color(st.c.wind, 0.06))
 	for s in wind_streaks:
-		var wv := _wind_at(Vector2(s.x, s.y + cam_y))
+		var world := Vector2(s.x, s.y + cam_y)
+		if _updraft_at(world) > 0.0:
+			var yy := fposmod(s.y - t_anim * 420.0, H)     # streaks rising
+			if _updraft_at(Vector2(s.x, yy + cam_y)) > 0.0:
+				draw_line(Vector2(s.x, yy), Vector2(s.x, yy + 40.0), Color(st.c.wind, 0.5), 3.0)
+			continue
+		var wv := _wind_at(world)
 		if wv == 0.0:
 			continue
 		var d := signf(wv)
 		draw_line(Vector2(s.x, s.y), Vector2(s.x - d * 46.0, s.y), Color(st.c.wind, 0.45), 3.0)
+
+func _updraft_at(p: Vector2) -> float:
+	for w in sim.winds:
+		if float(w.get("up", 0.0)) > 0.0 and (w.rect as Rect2).has_point(p):
+			return float(w.up)
+	return 0.0
+
+func _draw_coins(off: Vector2) -> void:
+	for i in sim.coins.size():
+		if sim.collected[i] == 1:
+			continue
+		var p: Vector2 = sim.coins[i] + off + Vector2(0, sin(t_anim * 3.0 + i) * 4.0)
+		var squash := absf(cos(t_anim * 2.2 + i * 0.7))          # slow spin
+		draw_set_transform(p, 0.0, Vector2(0.35 + 0.65 * squash, 1.0))
+		draw_circle(Vector2.ZERO, 15.0, Color("f2b632"))
+		draw_circle(Vector2.ZERO, 11.0, Color("ffd760"))
+		draw_rect(Rect2(Vector2(-2.5, -7.0), Vector2(5.0, 14.0)), Color("f2b632"))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _smooth_outline(off: Vector2) -> PackedVector2Array:
 	var n := sim.pos.size()
@@ -497,6 +591,17 @@ func _draw_hints() -> void:
 		var at := Vector2(W * 0.5, H * 0.82)
 		draw_circle(at + Vector2(-70 + sin(t_anim * 40.0) * 3.0, 0), 34.0, Color(st.c.hot, pulse))
 		_draw_hand(at + Vector2(60, -10), false, pulse)
+	elif hint == "mover":
+		# shrink and wait while the sliding bar is above you
+		var c := sim.center()
+		for i in sim.movers.size():
+			var seg := sim.mover_segment(i, sim.frame)
+			var dy: float = c.y - float(sim.movers[i].y)
+			if dy > 0.0 and dy < 260.0 and seg[0].x < c.x + sim.radius() + 30.0 and seg[1].x > c.x - sim.radius() - 30.0:
+				_draw_hand(Vector2(W * 0.5, H * 0.8), false, pulse)
+				break
+	elif hint == "updraft" and _updraft_at(sim.center()) > 0.0 and sim.target_r > tuning.r_neutral:
+		_draw_hand(Vector2(W * 0.5, H * 0.8), false, pulse)
 	elif hint == "wind" and not wind_seen and _wind_at(sim.center()) != 0.0:
 		var at2 := Vector2(W * 0.5, H * 0.84)
 		var d := signf(_wind_at(sim.center()))
@@ -524,6 +629,29 @@ func _draw_hud() -> void:
 	draw_rect(Rect2(bar.position.x, bar.end.y - bar.size.y * k, bar.size.x, bar.size.y * k), st.c.finish)
 	if sim.state == "play":
 		UI.text_left(self, "%.1f" % (sim.frame / 60.0), Vector2(W - 120, 80), 30, Color(ink, 0.7))
+	if not sim.coins.is_empty():
+		UI.icon(self, "coin", HUD_COIN, 14.0 * (1.0 + 0.5 * coin_bump), Color.WHITE)
+		UI.text_left(self, "%d/%d" % [sim.coins_got, sim.coins.size()], Vector2(160, 134), 26, Color(ink, 0.8), 120.0)
+
+func _draw_intro_banner() -> void:
+	if sim.state != "play" or attempt > 1:
+		return
+	var coin_tip := level_num == 2 and mode == "level" and not sim.coins.is_empty()
+	var dur := 3.2 if String(level.get("intro", "")) != "" or coin_tip else 1.8
+	if intro_t > dur:
+		return
+	var a := clampf(minf(intro_t * 5.0, (dur - intro_t) * 3.0), 0.0, 1.0)
+	var slide := (1.0 - clampf(intro_t * 4.0, 0.0, 1.0)) * -60.0
+	var r := Rect2(0, 250 + slide, W, 120)
+	draw_rect(r, Color(st.c.ink, 0.55 * a))
+	var title := ("#%d " % level_num) + I18n.t("daily") if mode == "daily" else "%d  %s" % [level_num, I18n.level_name(level_num)]
+	var intro := String(level.get("intro", ""))
+	if intro != "" or coin_tip:
+		var line := I18n.t("new_" + intro) if intro != "" else I18n.t("coins_in_level")
+		UI.text_center(self, title, r.position + Vector2(W * 0.5, 46), 30, Color(1, 1, 1, 0.8 * a))
+		UI.text_center(self, line, r.position + Vector2(W * 0.5, 96), 30, Color(Color("ffd760") if coin_tip else st.c.finish.lightened(0.3), a), W - 60)
+	else:
+		UI.text_center(self, title, r.position + Vector2(W * 0.5, 76), 44, Color(1, 1, 1, a), W - 60)
 
 func _draw_end_panel() -> void:
 	var a := clampf((end_timer - 0.35) * 4.0, 0.0, 1.0)
@@ -533,11 +661,20 @@ func _draw_end_panel() -> void:
 	if sim.state == "won":
 		var stars := int(result.get("stars", 1))
 		for i in 3:
-			UI.star(self, Vector2(W * 0.5 + (i - 1) * 90, r.position.y + 90 - (14 if i == 1 else 0)), 38.0, i < stars)
+			var c := Vector2(W * 0.5 + (i - 1) * 90, r.position.y + 90 - (14 if i == 1 else 0))
+			var lit := i < mini(stars, stars_shown)
+			var pop := 1.0
+			if lit:
+				var since := end_timer - _star_time(i)
+				pop = 1.0 + 0.45 * maxf(0.0, 1.0 - since * 4.0)
+			UI.star(self, c, 38.0 * pop, lit)
 		UI.text_center(self, "%.1f s" % float(result.get("sec", 0.0)), Vector2(W * 0.5, r.position.y + 200), 54, ink)
 		if mode == "daily":
 			UI.icon(self, "flame", Vector2(W * 0.5 + 150, r.position.y + 178), 20.0, Color.WHITE)
 			UI.text_left(self, str(Profile.streak_alive()), Vector2(W * 0.5 + 176, r.position.y + 192), 32, ink)
+			if int(result.get("freeze_used", 0)) > 0:
+				UI.icon(self, "shield", Vector2(W * 0.5 - 200, r.position.y + 236), 16.0, Color.WHITE)
+				UI.text_center(self, I18n.t("freeze_used"), Vector2(W * 0.5 + 10, r.position.y + 246), 24, st.c.finish, r.size.x - 120.0)
 		var unl: Array = result.get("unlocks", [])
 		if not unl.is_empty():
 			UI.text_center(self, I18n.t("new_unlock"), Vector2(W * 0.5, r.position.y + 236), 26, st.c.finish)

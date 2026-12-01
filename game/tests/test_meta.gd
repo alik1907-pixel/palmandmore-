@@ -179,3 +179,53 @@ func test_coin_shop() -> void:
 	for s in Skins.SHOP:
 		assert_true(Skins.ALL.has(s), "shop skin listed: " + s)
 	p.free()
+
+func test_streak_freeze_rules() -> void:
+	var p := _profile()
+	var today: int = p.today()
+	p.data.freezes = 1
+	p.data.last_daily = today - 2            # missed yesterday
+	p.data.streak = 5
+	assert_eq(p.streak_alive(), 5, "a held freeze keeps the streak shown")
+	var r: Dictionary = p.record_daily(20.0)
+	assert_eq(int(r.freeze_used), 1)
+	assert_eq(int(p.data.streak), 6, "freeze bridges the missed day")
+	assert_eq(int(p.data.freezes), 0)
+	p.data.last_daily = today - 3            # missed two days, no freeze left
+	p.data.freezes = 1
+	assert_eq(p.streak_alive(), 0, "one freeze cannot bridge two days")
+	r = p.record_daily(20.0)
+	assert_eq(int(r.freeze_used), 0)
+	assert_eq(int(p.data.streak), 1)
+	assert_eq(int(p.data.freezes), 1, "freeze not wasted on a lost streak")
+	p.free()
+
+func test_calendar_gift_cycle() -> void:
+	var p := _profile()
+	assert_true(not p.gift_available(), "no gift during the first levels")
+	p.data.unlocked = 5
+	assert_true(p.gift_available())
+	assert_eq(p.gift_slot(), 0)
+	var g: Dictionary = p.claim_gift()
+	assert_eq(int(g.coins), int(p.GIFT_COINS[0]))
+	assert_eq(int(p.data.coins), int(p.GIFT_COINS[0]))
+	assert_true(not p.gift_available(), "one gift per day")
+	assert_true(p.claim_gift().is_empty())
+	assert_eq(p.gift_slot(), 0, "today's slot stays shown after claiming")
+	# a later day (even after a gap) continues the cycle instead of resetting
+	p.data.gift.day = p.today() - 5
+	assert_eq(p.gift_slot(), 1)
+	p.data.gift = {"day": p.today() - 1, "idx": 5}
+	g = p.claim_gift()
+	assert_eq(int(g.slot), 6)
+	assert_true(bool(g.freeze), "day 7 grants a streak freeze")
+	assert_eq(int(p.data.freezes), 1)
+	p.data.gift = {"day": p.today() - 1, "idx": 6}
+	assert_eq(p.gift_slot(), 0, "cycle wraps")
+	# freeze shop: capped and paid in coins
+	p.data.coins = 1000
+	assert_true(p.buy_freeze())
+	assert_eq(int(p.data.freezes), 2)
+	assert_true(not p.buy_freeze(), "capped at FREEZE_MAX")
+	assert_eq(int(p.data.coins), 1000 - p.FREEZE_PRICE)
+	p.free()

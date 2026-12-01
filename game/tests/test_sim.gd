@@ -83,3 +83,62 @@ func test_step_cost_under_budget() -> void:
 	var us := float(Time.get_ticks_usec() - t0) / maxf(n, 1)
 	print("    sim step avg: %.1f us over %d frames" % [us, n])
 	assert_lt(us, 1000.0, "sim step must stay far below the 16.6 ms frame")
+
+func test_updraft_lifts_deflated_balloon() -> void:
+	var lvl := LevelBuilder.build({"rows": [{"type": "wind", "up": 820, "space": 600, "overlap": 400}]})
+	var sim := BalloonSim.new(lvl)
+	var y0 := sim.center().y
+	for i in 90: sim.step(false)
+	assert_lt(sim.center().y, y0 - 40.0, "updraft carries even a deflated balloon")
+
+func test_mover_spikes_pop_and_slide() -> void:
+	# a bar as wide as the shaft cannot be dodged
+	var lvl := LevelBuilder.build({"overpop": false, "rows": [{"type": "mover", "len": 640, "x0": 40, "x1": 680, "period": 120, "space": 200}]})
+	var sim := BalloonSim.new(lvl)
+	var cause := ""
+	for i in 600:
+		sim.step(i < 240)
+		for e in sim.events:
+			if e.type == "pop": cause = e.cause
+	assert_eq(cause, "spike")
+	var lvl2 := LevelBuilder.build({"rows": [{"type": "mover", "len": 100, "x0": 40, "x1": 680, "period": 120, "space": 200}]})
+	var s2 := BalloonSim.new(lvl2)
+	var a: Array = s2.mover_segment(0, 30)
+	var b: Array = s2.mover_segment(0, 90)
+	assert_true(absf((a[0] as Vector2).x - (b[0] as Vector2).x) > 100.0, "bar slides")
+	assert_eq(s2.mover_segment(0, 0), s2.mover_segment(0, 120), "periodic")
+
+func test_mirrored_mover_is_reflection() -> void:
+	var spec := {"rows": [{"type": "mover", "len": 180, "x0": -50, "x1": 770, "period": 150, "phase": 0.7, "space": 300}]}
+	var a := BalloonSim.new(LevelBuilder.build(spec))
+	var b := BalloonSim.new(LevelBuilder.build(LevelBuilder.mirror(spec)))
+	for f in [0, 17, 40, 99]:
+		var sa: Array = a.mover_segment(0, f)
+		var sb: Array = b.mover_segment(0, f)
+		assert_lt(absf(720.0 - (sa[0] as Vector2).x - (sb[1] as Vector2).x), 0.01, "frame %d" % f)
+
+func test_coins_collected_once_and_replayed() -> void:
+	var lvl := LevelBuilder.build(LevelGen.intro("mover"))
+	assert_true(lvl.coins.size() >= 3, "intro has coins")
+	var sim := BalloonSim.new(lvl)
+	var bot := BalloonPlanner.new(1.0, 3)
+	var events := 0
+	while sim.state == "play" and sim.frame < 3600:
+		sim.step(bot.decide(sim))
+		for e in sim.events:
+			if e.type == "coin": events += 1
+	assert_eq(sim.state, "won")
+	assert_true(sim.coins_got > 0, "expert picks up path coins")
+	assert_eq(events, sim.coins_got, "one event per coin")
+	var rep := BalloonSim.new(LevelBuilder.build(LevelGen.intro("mover")))
+	for x in sim.inputs: rep.step(x == 1)
+	assert_eq(rep.coins_got, sim.coins_got)
+	assert_eq(rep.state_hash(), sim.state_hash())
+
+func test_coins_clear_of_geometry() -> void:
+	for n in [1, 9, 20, 47, 51, 57, 300]:
+		var lvl := LevelBuilder.load_level(n)
+		for c in lvl.coins:
+			for sp in lvl.spikes:
+				var p: Vector2 = c
+				assert_true(p.distance_to(Geometry2D.get_closest_point_to_segment(p, sp[0], sp[1])) >= 30.0, "level %d coin %s" % [n, p])

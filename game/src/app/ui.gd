@@ -59,7 +59,11 @@ static func _round_rect(ci: CanvasItem, r: Rect2, rad: float, col: Color) -> voi
 	for k in 4:
 		for i in 7:
 			var a := PI * 0.5 * k + PI * 0.5 * i / 6.0
-			pts.append(centers[k] + Vector2.from_angle(a) * rad)
+			var q: Vector2 = centers[k] + Vector2.from_angle(a) * rad
+			if pts.is_empty() or q.distance_squared_to(pts[pts.size() - 1]) > 0.01:   # pill shapes repeat corners
+				pts.append(q)
+	if pts.size() > 2 and pts[0].distance_squared_to(pts[pts.size() - 1]) <= 0.01:
+		pts.remove_at(pts.size() - 1)
 	ci.draw_colored_polygon(pts, col)
 
 static func text_wrap(ci: CanvasItem, s: String, at: Vector2, width: float, size: int, col: Color) -> void:
@@ -105,6 +109,17 @@ static func icon(ci: CanvasItem, kind: String, c: Vector2, s: float, col: Color)
 		"flame":
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.6, 0), c + Vector2(s * 0.45, s * 0.6), c + Vector2(0, s * 0.8), c + Vector2(-s * 0.45, s * 0.6), c + Vector2(-s * 0.6, 0)]), Color("ff7a1a"))
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.2), c + Vector2(s * 0.3, s * 0.3), c + Vector2(0, s * 0.65), c + Vector2(-s * 0.3, s * 0.3)]), Color("ffd23c"))
+		"shield":
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.8, -s * 0.6), c + Vector2(s * 0.7, s * 0.2),
+				c + Vector2(0, s), c + Vector2(-s * 0.7, s * 0.2), c + Vector2(-s * 0.8, -s * 0.6)]), Color("5ab0ff"))
+			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.6), c + Vector2(s * 0.45, -s * 0.35), c + Vector2(0, s * 0.55),
+				c + Vector2(-s * 0.45, -s * 0.35)]), Color("d6ecff"))
+		"gift":
+			ci.draw_rect(Rect2(c + Vector2(-s * 0.85, -s * 0.25), Vector2(s * 1.7, s * 1.15)), Color("e8553e"))
+			ci.draw_rect(Rect2(c + Vector2(-s, -s * 0.6), Vector2(s * 2.0, s * 0.42)), Color("ff6f59"))
+			ci.draw_rect(Rect2(c + Vector2(-s * 0.16, -s * 0.6), Vector2(s * 0.32, s * 1.5)), Color("ffd23c"))
+			ci.draw_circle(c + Vector2(-s * 0.3, -s * 0.75), s * 0.22, Color("ffd23c"))
+			ci.draw_circle(c + Vector2(s * 0.3, -s * 0.75), s * 0.22, Color("ffd23c"))
 		"film":
 			ci.draw_rect(Rect2(c - Vector2(s * 0.8, s * 0.55), Vector2(s * 1.6, s * 1.1)), col)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.2, -s * 0.3), c + Vector2(s * 0.35, 0), c + Vector2(-s * 0.2, s * 0.3)]), Color(0, 0, 0, 0.55))

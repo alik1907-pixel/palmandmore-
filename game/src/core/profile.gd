@@ -36,6 +36,8 @@ func _defaults() -> Dictionary:
 		"coins": 0,
 		"coins_earned": 0,      # lifetime (analytics / balancing)
 		"missions": {"day": -1, "list": [], "bonus_claimed": false},
+		"gift": {"day": -1, "idx": -1},   # last claimed calendar-gift day + its slot (0..6)
+		"freezes": 0,                     # streak freezes held
 	}
 
 func load_profile() -> void:
@@ -98,9 +100,15 @@ func record_level(level: int, stars: int, seconds: float) -> Dictionary:
 
 func record_daily(seconds: float) -> Dictionary:
 	var d := today()
-	var res := {"first_today": int(data.last_daily) != d, "streak": int(data.streak), "unlocks": []}
+	var res := {"first_today": int(data.last_daily) != d, "streak": int(data.streak), "unlocks": [], "freeze_used": 0}
 	if res.first_today:
-		data.streak = int(data.streak) + 1 if int(data.last_daily) == d - 1 else 1
+		var missed := d - int(data.last_daily) - 1
+		if int(data.last_daily) >= 0 and missed > 0 and int(data.streak) > 0 and missed <= int(data.freezes):
+			data.freezes = int(data.freezes) - missed       # freezes cover the missed days
+			res.freeze_used = missed
+			missed = 0
+			_log("streak_freeze_used", {"days": res.freeze_used, "streak": int(data.streak)})
+		data.streak = int(data.streak) + 1 if missed == 0 and int(data.last_daily) >= 0 else 1
 		data.last_daily = d
 		data.best_streak = maxi(int(data.best_streak), int(data.streak))
 	var key := str(d)
@@ -115,7 +123,10 @@ func record_daily(seconds: float) -> Dictionary:
 func streak_alive() -> int:
 	## Streak counts only if the last daily was today or yesterday.
 	var d := today()
-	return int(data.streak) if int(data.last_daily) >= d - 1 else 0
+	if int(data.last_daily) >= d - 1:
+		return int(data.streak)
+	var missed := d - int(data.last_daily) - 1     # still saveable by the freezes held
+	return int(data.streak) if int(data.last_daily) >= 0 and missed <= int(data.freezes) else 0
 
 # ------------------------------------------------------------- cosmetics
 func _check_unlocks() -> Array:
@@ -193,8 +204,7 @@ func add_coins(n: int, source: String) -> void:
 	data.coins = coins() + n
 	data.coins_earned = int(data.get("coins_earned", 0)) + n
 	save()
-	if is_inside_tree() and has_node("/root/Analytics"):
-		get_node("/root/Analytics").log_event("coins_earn", {"amount": n, "source": source})
+	_log("coins_earn", {"amount": n, "source": source})
 
 func spend_coins(n: int) -> bool:
 	if n <= 0 or coins() < n:
@@ -291,3 +301,46 @@ func claimable_count() -> int:
 		if not mi.claimed and mission_done(mi):
 			n += 1
 	return n + (1 if bonus_available() else 0)
+
+# ------------------------------------------------------------- calendar gift + streak freeze
+## One gift per calendar day, 7 slots that cycle. Missing a day never resets the
+## cycle (no loss-aversion pressure); slot 7 also grants a streak freeze.
+const GIFT_COINS := [20, 30, 40, 60, 80, 100, 150]
+const FREEZE_MAX := 2
+const FREEZE_PRICE := 400
+
+func gift_available() -> bool:
+	return int(data.gift.get("day", -1)) != today() and int(data.unlocked) >= 3     # not during the first minutes
+
+func gift_slot() -> int:
+	## Slot shown as "today" (the next one to claim, or the one claimed today).
+	var idx := int(data.gift.get("idx", -1))
+	if not gift_available():
+		return maxi(idx, 0)
+	return (idx + 1) % GIFT_COINS.size()
+
+func claim_gift() -> Dictionary:
+	if not gift_available():
+		return {}
+	var slot := gift_slot()
+	var res := {"coins": int(GIFT_COINS[slot]), "freeze": false, "slot": slot}
+	data.gift = {"day": today(), "idx": slot}
+	if slot == GIFT_COINS.size() - 1 and int(data.freezes) < FREEZE_MAX:
+		data.freezes = int(data.freezes) + 1
+		res.freeze = true
+	add_coins(res.coins, "gift")        # saves
+	_log("gift_claim", {"slot": slot + 1, "coins": res.coins})
+	return res
+
+func buy_freeze() -> bool:
+	if int(data.freezes) >= FREEZE_MAX or not spend_coins(FREEZE_PRICE):
+		return false
+	data.freezes = int(data.freezes) + 1
+	save()
+	_log("shop_buy", {"item": "streak_freeze", "price": FREEZE_PRICE})
+	return true
+
+## Analytics is an autoload; tests run Profile without the tree, so look it up safely.
+func _log(event: String, params: Dictionary) -> void:
+	if is_inside_tree() and has_node("/root/Analytics"):
+		get_node("/root/Analytics").log_event(event, params)

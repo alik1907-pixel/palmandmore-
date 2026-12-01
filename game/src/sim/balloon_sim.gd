@@ -19,6 +19,10 @@ var events: Array = []
 var walls: Array = []
 var spikes: Array = []
 var winds: Array = []
+var movers: Array = []            # moving spike bars: {y, len, x0, x1, period, phase}
+var coins: Array = []             # collectible positions (Vector2)
+var collected := PackedByteArray()
+var coins_got := 0
 var finish_y := 0.0
 var best_y := INF
 var stall_frames := 0
@@ -40,6 +44,10 @@ func _init(lvl: Dictionary, tuning: Tuning = null) -> void:
 	walls = lvl.walls
 	spikes = lvl.spikes
 	winds = lvl.winds
+	movers = lvl.get("movers", [])
+	coins = lvl.get("coins", [])
+	collected.resize(coins.size())
+	collected.fill(0)
 	finish_y = lvl.finish_y
 	_n = t.nodes
 	target_r = t.r_neutral
@@ -100,6 +108,7 @@ func step(holding: bool) -> void:
 	for w in winds:
 		if (w.rect as Rect2).has_point(c0):
 			acc.x += float(w.accel) * t.wind_scale * pow(r / t.r_neutral, t.sail_exponent)
+			acc.y -= float(w.get("up", 0.0))          # updraft: lifts any size, even deflated
 	acc.x -= vel.x * t.air_drag_x * (r / t.r_neutral)
 	acc.y -= vel.y * t.air_drag_y * (r / t.r_neutral)
 	for i in _n:
@@ -128,6 +137,7 @@ func step(holding: bool) -> void:
 		hit_speed = maxf(hit_speed, _collide())
 		if state != "play":
 			return
+	_collect_coins()
 	if hit_speed > t.hard_hit_speed:
 		events.append({"type": "hit", "speed": hit_speed, "at": center()})
 	_detect_squeeze()
@@ -159,6 +169,39 @@ func _gather_near(c: Vector2, reach: float) -> void:
 	for s in spikes:
 		if _seg_dist(c, s[0], s[1]) < reach + t.near_miss_px:
 			_near_spikes.append(s)
+	for i in movers.size():
+		var m := mover_segment(i, frame)
+		if _seg_dist(c, m[0], m[1]) < reach + t.near_miss_px:
+			_near_spikes.append(m)
+
+## Position of moving spike bar i at a frame (pure function of the frame → deterministic).
+func mover_segment(i: int, f: int) -> Array:
+	var m: Dictionary = movers[i]
+	var half_len := float(m.len) * 0.5
+	var lo := float(m.x0) + half_len
+	var hi := float(m.x1) - half_len
+	var k := 0.5 + 0.5 * sin(TAU * float(f) / float(m.period) + float(m.get("phase", 0.0)))
+	var cx := lerpf(lo, hi, k)
+	var y := float(m.y)
+	return [Vector2(cx - half_len, y), Vector2(cx + half_len, y)]
+
+## Static spikes plus movers at the current frame (for planners / danger checks).
+func spikes_now() -> Array:
+	var out := spikes.duplicate()
+	for i in movers.size():
+		out.append(mover_segment(i, frame))
+	return out
+
+func _collect_coins() -> void:
+	if coins.is_empty():
+		return
+	var c := center()
+	var reach := radius() + t.coin_radius
+	for i in coins.size():
+		if collected[i] == 0 and c.distance_to(coins[i]) < reach:
+			collected[i] = 1
+			coins_got += 1
+			events.append({"type": "coin", "at": coins[i], "index": i})
 
 ## Returns the max normal impact speed (px/s) this iteration.
 func _collide() -> float:
@@ -230,6 +273,8 @@ func clone() -> BalloonSim:
 	c.best_y = best_y
 	c.stall_frames = stall_frames
 	c.squeezing = squeezing
+	c.collected = collected.duplicate()
+	c.coins_got = coins_got
 	c.record_inputs = false
 	return c
 
@@ -241,5 +286,6 @@ func state_hash() -> int:
 		b.put_float(p.y)
 	b.put_float(target_r)
 	b.put_32(frame)
+	b.put_32(coins_got)
 	b.put_utf8_string(state)
 	return hash(b.data_array)

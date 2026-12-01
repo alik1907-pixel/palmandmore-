@@ -13,6 +13,8 @@ var bg_mat: ShaderMaterial
 var screen: Node = null
 var attempts := {}
 var cli := {}
+var fade: ColorRect
+var _fade_tw: Tween
 
 func _ready() -> void:
 	_parse_cli()
@@ -31,17 +33,36 @@ func _ready() -> void:
 	rect.material = bg_mat
 	layer.add_child(rect)
 	apply_style()
+	var top := CanvasLayer.new()
+	top.layer = 50
+	add_child(top)
+	fade = ColorRect.new()
+	fade.size = Vector2(720, 1280)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.color = Color(0, 0, 0, 0)
+	top.add_child(fade)
 	Music.enabled = Profile.setting("music")
+	if cli.has("soak"):
+		_soak_monitor()
 	if cli.has("autoplay"):
 		var a: Array = cli.autoplay
 		open_level(int(a[0]), {"skill": float(a[1]), "seed": int(a[2]), "count": int(a[3])})
 	elif cli.has("selftest"):
 		open_home()
 		_selftest()
+	elif cli.has("fuzz"):
+		open_home()
+		_fuzz(float(cli.fuzz[0]), int(cli.fuzz[1]))
 	elif cli.has("shot"):
 		open_home(String(cli.shot))
+	elif is_first_launch():
+		open_level(1)              # FTUE: the first touch is gameplay, not a menu
 	else:
 		open_home()
+
+## Nothing played yet → straight into level 1.
+func is_first_launch() -> bool:
+	return int(Profile.data.get("unlocked", 1)) <= 1 and (Profile.data.get("stars", {}) as Dictionary).is_empty()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:      # Android back button
@@ -81,6 +102,11 @@ func _parse_cli() -> void:
 				cli.demo = true
 			"selftest":
 				cli.selftest = true
+			"fuzz":
+				cli.fuzz = [a[i + 1], a[i + 2]]
+				i += 2
+			"soak":
+				cli.soak = true
 			"textscale":
 				cli.textscale = a[i + 1]
 				i += 1
@@ -113,6 +139,13 @@ func _swap(next: Node) -> void:
 		screen.queue_free()
 	screen = next
 	add_child(next)
+	# soft cut: the new screen fades in from a dark veil
+	if fade != null and not cli.has("autoplay") and not cli.has("shot"):
+		if _fade_tw != null:
+			_fade_tw.kill()
+		fade.color = Color(0, 0, 0, 0.6)
+		_fade_tw = create_tween()
+		_fade_tw.tween_property(fade, "color:a", 0.0, 0.22)
 
 func open_home(panel := "") -> void:
 	var h = HomeScreenScript.new()
@@ -192,6 +225,11 @@ func _selftest() -> void:
 	var steps: Array[String] = []
 	await get_tree().create_timer(0.5).timeout
 	print("SELFTEST start screen=", screen.get_script().resource_path)
+	if screen.get("open_panel") == "gift":           # daily calendar greets first
+		await _tap_id("claim_gift")
+		steps.append("gift_claimed:%s" % (not Profile.gift_available()))
+		notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		await get_tree().create_timer(0.2).timeout
 	await _tap_id("play")                          # PLAY → level 1
 	print("SELFTEST after play screen=", screen.get_script().resource_path)
 	steps.append("open_level:%s" % (screen.get("mode") == "level"))
@@ -199,7 +237,7 @@ func _selftest() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await _tap_id("home")                          # home button
 	steps.append("back_home:%s" % (screen.get("open_panel") != null))
-	for id in ["skins", "themes", "missions", "settings"]:
+	for id in ["skins", "themes", "missions", "settings", "gift"]:
 		await _tap_id(id)                          # panels
 		steps.append("panel:%s" % screen.get("open_panel"))
 		print("SELFTEST ", steps[-1])
@@ -240,3 +278,68 @@ func _selftest() -> void:
 
 const W_SET := Vector2(648, 70)
 const W_ARROW_NEXT := Vector2(693, 845)
+
+# ---------------------------------------------------------------- QA modes
+class FuzzErrors extends Logger:
+	var count := 0
+	var samples: Array[String] = []
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, editor_notify: bool, error_type: int, script_backtraces: Array[ScriptBacktrace]) -> void:
+		count += 1
+		if samples.size() < 5:
+			var bt := ""
+			for b in script_backtraces:
+				if b != null and not b.is_empty():
+					bt += " | " + b.format().replace("\n", " ")
+			samples.append("%s (%s:%d)%s" % [rationale if rationale != "" else code, file, line, bt])
+	func _log_message(message: String, error: bool) -> void:
+		pass
+
+## Monkey test: random taps, long holds, button presses and back presses on every
+## screen for <seconds>. Never saves. Prints FUZZ_DONE with the error count.
+func _fuzz(seconds: float, seed_v: int) -> void:
+	Profile.persist = false
+	var errs := FuzzErrors.new()
+	OS.add_logger(errs)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var t_end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	var actions := 0
+	var screens := {}
+	await get_tree().create_timer(0.3).timeout
+	while Time.get_ticks_msec() < t_end:
+		if screen == null:
+			await get_tree().create_timer(0.05).timeout
+			continue
+		screens[screen.get_script().resource_path.get_file()] = true
+		var roll := rng.randf()
+		var btns = screen.get("buttons")
+		if roll < 0.45 and btns is Array and not (btns as Array).is_empty():
+			var b: Dictionary = btns[rng.randi_range(0, btns.size() - 1)]
+			if String(b.id) in ["policy"]:          # would leave the app
+				continue
+			await _tap((b.rect as Rect2).get_center(), rng.randf_range(0.03, 0.12))
+		elif roll < 0.8:
+			await _tap(Vector2(rng.randf_range(0, 720), rng.randf_range(0, 1280)), rng.randf_range(0.02, 1.5))
+		elif roll < 0.9:
+			if screen.get("open_panel") == "":       # back on the bare home screen exits the app
+				continue
+			notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+			await get_tree().create_timer(0.1).timeout
+		else:
+			await get_tree().create_timer(rng.randf_range(0.1, 1.2)).timeout
+		actions += 1
+	print("FUZZ_DONE actions=%d errors=%d screens=%s" % [actions, errs.count, ",".join(screens.keys())])
+	for smp in errs.samples:
+		print("FUZZ_ERROR ", smp)
+	quit_clean()
+
+## Long-session soak: prints memory/object counts every 20 s while autoplay runs.
+func _soak_monitor() -> void:
+	var t0 := Time.get_ticks_msec()
+	while true:
+		await get_tree().create_timer(20.0).timeout
+		print("SOAK t=%ds level=%s mem_static=%.1fMB objects=%d nodes=%d orphans=%d" % [
+			(Time.get_ticks_msec() - t0) / 1000, screen.get("level_num") if screen != null else -1,
+			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+			int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+			int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))])

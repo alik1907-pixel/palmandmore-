@@ -34,6 +34,8 @@ func _ready() -> void:
 	Platform.purchase_done.connect(_on_purchase)
 	Platform.prices_ready.connect(queue_redraw)
 	Analytics.log_event("screen_home", {"stars": Profile.total_stars()})
+	if open_panel == "" and Profile.gift_available() and not main.cli.has("shot"):
+		open_panel = "gift"          # once a day the calendar greets the player
 
 func go_back() -> bool:
 	## Returns true if handled (closed a panel); false means "leave the app".
@@ -144,7 +146,21 @@ func _on_button(id: String) -> void:
 		"daily":
 			if Daily.pool_size() > 0:
 				main.open_daily()
-		"skins", "themes", "settings", "missions":
+		"claim_gift":
+			var g := Profile.claim_gift()
+			if not g.is_empty():
+				sfx.play("win", 1.2)
+				_toast("+%d" % int(g.coins))
+		"buy_freeze":
+			if pending_buy != "freeze":
+				pending_buy = "freeze"
+			elif Profile.buy_freeze():
+				pending_buy = ""
+				sfx.play("win", 1.2)
+			else:
+				pending_buy = ""
+				_toast(I18n.t("not_enough"))
+		"skins", "themes", "settings", "missions", "gift":
 			open_panel = id
 			pending_buy = ""
 		"claim_bonus":
@@ -202,6 +218,10 @@ func _draw() -> void:
 	UI.text_left(self, str(Profile.total_stars()), Vector2(90, 84), 40, ink, 120.0)
 	UI.icon(self, "coin", Vector2(232, 70), 22.0, Color.WHITE)
 	UI.text_left(self, str(Profile.coins()), Vector2(262, 84), 40, ink, 140.0)
+	_btn("gift", Rect2(W - 210, 30, 80, 80), "", false)
+	UI.icon(self, "gift", Vector2(W - 170, 72 + (sin(t * 6.0) * 3.0 if Profile.gift_available() else 0.0)), 24.0, Color.WHITE)
+	if Profile.gift_available():
+		draw_circle(Vector2(W - 140, 38), 11.0, Color("e8553e"))
 	_btn("settings", Rect2(W - 112, 30, 80, 80), "", false)
 	UI.icon(self, "gear", Vector2(W - 72, 70), 26.0, Color.WHITE)
 	# title + mascot
@@ -215,6 +235,8 @@ func _draw() -> void:
 	UI.text_left(self, "%s #%d" % [I18n.t("daily"), Daily.number_for(Profile.today())], Vector2(170, 572), 32, Color.WHITE, W - 170.0 - 190.0)
 	UI.text_left(self, I18n.t("daily_done") if done else "", Vector2(170, 614), 24, Color(1, 1, 1, 0.85), W - 170.0 - 190.0)
 	UI.icon(self, "flame", Vector2(W - 150, 578), 26.0, Color.WHITE)
+	if int(Profile.data.get("freezes", 0)) > 0:
+		UI.icon(self, "shield", Vector2(W - 196, 580), 16.0, Color.WHITE)
 	UI.text_left(self, str(Profile.streak_alive()), Vector2(W - 118, 592), 36, Color.WHITE)
 	# level grid: pages of 15 (5x3), page arrows at the sides
 	var n := LevelBuilder.level_count()
@@ -267,6 +289,7 @@ func _draw() -> void:
 		match open_panel:
 			"skins": _draw_skins(st)
 			"missions": _draw_missions(st)
+			"gift": _draw_gift(st)
 			"themes": _draw_themes(st)
 			"settings": _draw_settings(st)
 			"lang": _draw_languages(st)
@@ -484,3 +507,54 @@ func _draw_missions(st: ArtStyle) -> void:
 		UI.text_center(self, I18n.t("all_done_bonus") % Profile.MISSION_BONUS, Vector2(W * 0.5, by + 50), 26, Color(ink, 0.55), r.size.x - 80.0)
 	var secs_left := 86400 - int(fposmod(Time.get_unix_time_from_system() + float(Time.get_time_zone_from_system().bias) * 60.0, 86400.0))
 	UI.text_center(self, I18n.t("new_missions_in") % maxi(1, ceili(secs_left / 3600.0)), Vector2(W * 0.5, r.end.y - 40), 24, Color(ink, 0.6), r.size.x - 80.0)
+
+func _draw_gift(st: ArtStyle) -> void:
+	var r := _panel_frame(st, I18n.t("gift_title"))
+	var ink: Color = st.c.ink if st.id != "gece" else Color.WHITE
+	UI.text_wrap(self, I18n.t("gift_rule"), r.position + Vector2(40, 140), r.size.x - 80, 24, Color(ink, 0.75))
+	var today_slot := Profile.gift_slot()
+	var avail := Profile.gift_available()
+	var n := Profile.GIFT_COINS.size()
+	for i in n:
+		var row := i / 4
+		var col := i % 4
+		var per_row := 4 if row == 0 else n - 4
+		var cw := 136.0
+		var x0 := W * 0.5 - (per_row * (cw + 14.0) - 14.0) * 0.5
+		var cell := Rect2(x0 + col * (cw + 14.0), r.position.y + 220 + row * 200, cw, 182)
+		var is_today := i == today_slot
+		var done := i < today_slot or (i == today_slot and not avail)
+		var bg := Color(st.c.finish, 0.9) if is_today and avail else Color(0, 0, 0, 0.07)
+		UI._round_rect(self, cell, 20.0, bg)
+		if is_today and avail:
+			var g := 5.0 + sin(t * 5.0) * 3.0
+			UI._round_rect(self, cell.grow(g), 20.0 + g, Color(st.c.finish, 0.3))
+			UI._round_rect(self, cell, 20.0, bg)
+		var tc := Color.WHITE if is_today and avail else ink
+		UI.text_center(self, I18n.t("day_n") % (i + 1), cell.position + Vector2(cw * 0.5, 38), 24, tc, cw - 12.0)
+		if i == n - 1:
+			UI.icon(self, "shield", cell.position + Vector2(cw * 0.5 + 26, 86), 20.0, Color.WHITE)
+			UI.icon(self, "coin", cell.position + Vector2(cw * 0.5 - 22, 86), 20.0, Color.WHITE)
+		else:
+			UI.icon(self, "coin", cell.position + Vector2(cw * 0.5, 86), 22.0, Color.WHITE)
+		UI.text_center(self, "+%d" % int(Profile.GIFT_COINS[i]), cell.position + Vector2(cw * 0.5, 150), 30, tc, cw - 12.0)
+		if done:
+			UI._round_rect(self, cell, 20.0, Color(0, 0, 0, 0.25))
+			UI.text_center(self, "✓", cell.get_center() + Vector2(0, 16), 64, Color.WHITE)
+	var by := r.position.y + 640
+	if avail:
+		_btn("claim_gift", Rect2(r.position.x + 90, by, r.size.x - 180, 96), I18n.t("claim"), true)
+	# streak freeze shop
+	var fr := Rect2(r.position.x + 30, r.end.y - 220, r.size.x - 60, 180)
+	UI._round_rect(self, fr, 22.0, Color(0, 0, 0, 0.06))
+	UI.icon(self, "shield", fr.position + Vector2(56, 60), 30.0, Color.WHITE)
+	UI.text_left(self, I18n.t("streak_freeze"), fr.position + Vector2(106, 66), 32, ink, fr.size.x - 300.0)
+	UI.text_wrap(self, I18n.t("freeze_info") % [int(Profile.data.freezes), Profile.FREEZE_MAX],
+		fr.position + Vector2(30, 120), fr.size.x - 260, 22, Color(ink, 0.7))
+	if int(Profile.data.freezes) < Profile.FREEZE_MAX:
+		var sure := pending_buy == "freeze"
+		var br := Rect2(fr.end.x - 210, fr.position.y + 90, 190, 70)
+		_btn("buy_freeze", br, "", sure)
+		UI.icon(self, "coin", br.position + Vector2(40, 35), 16.0, Color.WHITE)
+		UI.text_left(self, (I18n.t("buy") + "?") if sure else str(Profile.FREEZE_PRICE), br.position + Vector2(64, 46), 28,
+			Color.WHITE if sure else ink, 120.0)

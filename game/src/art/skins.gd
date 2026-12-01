@@ -67,7 +67,9 @@ static func _band(c: Vector2, r: float, y: float, h: float) -> PackedVector2Arra
 static func _fill(ci: CanvasItem, shapes: Array, body: PackedVector2Array, col: Color) -> void:
 	for s in shapes:
 		for poly in _clip(s, body):
-			ci.draw_colored_polygon(poly, col)
+			# clipping can leave hairline slivers the renderer cannot triangulate
+			if poly.size() >= 3 and not Geometry2D.triangulate_polygon(poly).is_empty():
+				ci.draw_colored_polygon(poly, col)
 
 ## Draws the pattern layer over an already-filled body.
 static func draw_pattern(ci: CanvasItem, skin: String, body: PackedVector2Array, c: Vector2, r: float, t: float) -> void:
