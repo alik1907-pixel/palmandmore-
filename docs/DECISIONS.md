@@ -159,3 +159,9 @@
 - Ekran görüntüleri (8) ve öne çıkan görsel artık 15 dilde (önce sadece TR/EN). Oyun içi metin de o dilde (oyun o dilde çalıştırılıp kaydedildi). Hindi/Tay/CJK için Noto yazı tipleri.
 - Bulunan hata: İngilizce öne çıkan görselde slogan sağdan kesiliyordu ("Squeez…"); üretici artık sığdırıyor ve taşmayı kontrol ediyor.
 - `scripts/preflight.py [--online]`: test reklam kimlikleri, Firebase, gizlilik URL'si, sürüm, 16 KB hizalama, imza, bildirim izni, çeviri tamlığı, mağaza görselleri, metin sınırları, git'te sır. Her yüklemeden önce çalıştırılır.
+
+## D35 — Kısa vadeli hedefler: kilometre taşı sandığı + sıradaki balon · 2026-12-02
+- Her 5 yeni bölümde bir sandık (60 → 150 jeton, 10. sandıkta tavan). Sonuç panelinde 5 noktalı ilerleme; sandık açılınca ses + titreşim. Eski bölümü tekrar oynamak saymaz. Güncellemeyle gelen eski kayıtlar için geriye dönük sandık yağmuru yok (mevcut ilerlemeden taban).
+- Sonuç panelinde "sıradaki balon": henüz alınmamış en ucuz jetonlu balonun önizlemesi ve jeton çubuğu; yeterli jeton varsa parlar, dokununca mağaza açılır.
+- Amaç: her turun sonunda "bir bölüm daha" için somut, yakın bir hedef (hedef eğimi etkisi). Karanlık kalıp yok: zamanlayıcı, kaybetme cezası yok.
+- Ayrıca: "Sıkış!/Kıl payı!" yazısı balonun yüzünün üstüne biniyordu → balonun üstüne taşındı. Uzun ekran + çentikte selftest ve fuzz tekrarlandı (yeşil). Soğuk açılış masaüstünde ~0,9 sn.

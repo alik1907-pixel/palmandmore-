@@ -274,3 +274,27 @@ func test_ghost_replays_best_run_exactly() -> void:
 		g.step(b == 1)
 	assert_eq(g.state, sim.state)
 	assert_eq(g.state_hash(), sim.state_hash())
+
+func test_milestone_chest_and_next_goal() -> void:
+	var p := _profile()
+	p.data.chests = 0
+	for lvl in range(1, 5):
+		p.record_level(lvl, 3, 10.0)
+		assert_eq(p.open_chest(), 0, "no chest before 5 levels")
+	p.record_level(5, 3, 10.0)
+	assert_eq(p.chest_progress(), 0)
+	var c: int = p.open_chest()
+	assert_eq(c, 60, "first chest")
+	assert_eq(p.open_chest(), 0, "opened once")
+	p.record_level(5, 3, 9.0)
+	assert_eq(p.open_chest(), 0, "replaying an old level does not count")
+	# older saves get a baseline instead of a flood of chests
+	p.data.unlocked = 41
+	p.data.chests = -1
+	if int(p.data.get("chests", -1)) < 0:
+		p.data.chests = p.levels_cleared() / p.CHEST_EVERY
+	assert_eq(p.open_chest(), 0)
+	assert_eq(p.next_goal_skin(), "mint", "cheapest unowned coin balloon")
+	p.data.owned_skins.append("mint")
+	assert_true(p.next_goal_skin() != "mint")
+	p.free()

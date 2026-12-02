@@ -39,6 +39,7 @@ func _defaults() -> Dictionary:
 		"missions": {"day": -1, "list": [], "bonus_claimed": false},
 		"gift": {"day": -1, "idx": -1},   # last claimed calendar-gift day + its slot (0..6)
 		"freezes": 0,                     # streak freezes held
+		"chests": -1,                     # milestone chests opened (-1 = set from progress on load)
 		"ghosts": {},                     # "L12"/"D20450" -> base64 inputs of the best run (LRU, GHOST_KEEP)
 	}
 
@@ -54,6 +55,8 @@ func load_profile() -> void:
 	if int(data.first_day) < 0:
 		data.first_day = today()
 	data.sessions = int(data.sessions) + 1
+	if int(data.get("chests", -1)) < 0:          # older saves: no retroactive chest flood
+		data.chests = levels_cleared() / CHEST_EVERY
 	save()
 
 func save() -> void:
@@ -363,3 +366,30 @@ func save_ghost(key: String, inputs: PackedByteArray) -> void:
 func ghost(key: String) -> PackedByteArray:
 	var b64 := String(data.ghosts.get(key, ""))
 	return Marshalls.base64_to_raw(b64) if b64 != "" else PackedByteArray()
+
+# ------------------------------------------------------------- milestone chest + next goal
+## Every CHEST_EVERY new levels cleared opens a chest (coins grow, capped).
+const CHEST_EVERY := 5
+
+func levels_cleared() -> int:
+	return maxi(int(data.unlocked) - 1, 0)
+
+func chest_progress() -> int:
+	return levels_cleared() % CHEST_EVERY
+
+func open_chest() -> int:
+	var due := levels_cleared() / CHEST_EVERY
+	if due <= int(data.chests):
+		return 0
+	data.chests = int(data.chests) + 1
+	var coins := 50 + 10 * mini(int(data.chests), 10)
+	add_coins(coins, "chest")            # saves
+	return coins
+
+## Cheapest coin balloon not owned yet ("" when all owned): the next thing to save up for.
+func next_goal_skin() -> String:
+	var best := ""
+	for k in Skins.SHOP:
+		if not data.owned_skins.has(k) and (best == "" or int(Skins.SHOP[k].price) < int(Skins.SHOP[best].price)):
+			best = k
+	return best

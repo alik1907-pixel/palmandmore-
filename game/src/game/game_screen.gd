@@ -144,6 +144,9 @@ func _on_button(id: String) -> void:
 			Platform.show_rewarded("double")
 		"share":
 			Platform.share(_share_text())
+		"goal":
+			Analytics.log_event("goal_tap", {"skin": Profile.next_goal_skin()})
+			main.open_home("skins")
 
 func _on_rewarded(placement: String, ok: bool) -> void:
 	if placement == "double":
@@ -209,6 +212,9 @@ func _physics_process(dt: float) -> void:
 			stars_shown += 1
 			sfx.play("tick", 1.4 + 0.35 * stars_shown, 0.0)
 			_vibrate(15, 0.4)
+		if sim.state == "won" and int(result.get("chest", 0)) > 0 and end_timer > 1.6 and end_timer - get_physics_process_delta_time() <= 1.6:
+			sfx.play("win", 1.25)
+			_vibrate(40, 0.6)
 		if bot != null and end_timer > 1.6:
 			_auto_advance()
 	_update_vfx(dt)
@@ -341,6 +347,7 @@ func _on_won() -> void:
 		result.merge(r)
 		if bool(r.get("best_set", false)) and not continued:
 			Profile.save_ghost(_ghost_key(), sim.inputs)
+		result.chest = Profile.open_chest()
 		if level_num == 6 and stars == 3 and not Profile.data.get("review_asked", false):
 			Profile.data.review_asked = true
 			Profile.save()
@@ -377,7 +384,7 @@ func _float_text(text: String, at: Vector2, col: Color) -> void:
 	if t_anim - _last_float < 0.9 or bot != null and auto.has("quiet"):
 		return
 	_last_float = t_anim
-	floaters.append({"text": text, "p": at + Vector2(0, -70), "life": 1.0, "col": col})
+	floaters.append({"text": text, "p": at + Vector2(0, -sim.radius() - 46.0), "life": 1.0, "col": col})   # above the balloon, not over its face
 
 func _update_vfx(dt: float) -> void:
 	intro_t += dt
@@ -696,9 +703,47 @@ func _draw_intro_banner() -> void:
 	else:
 		UI.text_center(self, title, r.position + Vector2(W * 0.5, 76), 44, Color(1, 1, 1, a), W - 60)
 
+## Short-term goals under the reward: chest pips (or the chest just opened) and
+## progress toward the next coin balloon. Gives a reason to play one more.
+func _draw_goals(r: Rect2, ink: Color) -> void:
+	var y := r.position.y + 360
+	UI._round_rect(self, Rect2(r.position.x + 24, y - 34, r.size.x - 48, 68), 20.0, Color(0, 0, 0, 0.06))
+	var chest := int(result.get("chest", 0))
+	if mode == "level":
+		if chest > 0:
+			var pop := 1.0 + 0.3 * maxf(0.0, 1.0 - (end_timer - 1.6) * 3.0) if end_timer > 1.6 else 0.0
+			if pop > 0.0:
+				UI.icon(self, "gift", Vector2(r.position.x + 70, y), 22.0 * pop, Color.WHITE)
+				UI.text_left(self, "%s +%d" % [I18n.t("chest"), chest], Vector2(r.position.x + 102, y + 11), 28, st.c.finish, 200.0)
+		else:
+			UI.icon(self, "gift", Vector2(r.position.x + 70, y), 18.0, Color(1, 1, 1, 0.9))
+			var done := Profile.chest_progress()
+			for i in Profile.CHEST_EVERY:
+				draw_circle(Vector2(r.position.x + 110 + i * 30, y), 10.0, st.c.finish if i < done else Color(ink, 0.18))
+	var goal := Profile.next_goal_skin()
+	if goal != "":
+		var price := int(Skins.SHOP[goal].price)
+		var c := Vector2(r.end.x - 200, y)
+		var body := PackedVector2Array()
+		for i in 20:
+			body.append(c + Vector2.from_angle(TAU * i / 20.0) * 20.0)
+		draw_colored_polygon(body, Skins.base_color(goal, st))
+		Skins.draw_pattern(self, goal, body, c, 20.0, t_anim)
+		var have := mini(Profile.coins(), price)
+		var bar := Rect2(c.x + 32, y - 8, 120, 16)
+		UI._round_rect(self, bar, 8.0, Color(ink, 0.15))
+		if have > 0:
+			UI._round_rect(self, Rect2(bar.position, Vector2(maxf(bar.size.x * have / float(price), 16.0), 16)), 8.0, Color("ffd760"))
+		UI.text_left(self, "%d/%d" % [have, price], Vector2(c.x + 32, y + 34), 20, Color(ink, 0.7), 130.0)
+		if have >= price:            # affordable: pulse and let a tap open the shop
+			draw_arc(c, 26.0 + 3.0 * sin(t_anim * 6.0), 0, TAU, 28, Color("ffd760"), 3.0)
+		if bot == null:
+			buttons.append({"id": "goal", "rect": Rect2(c.x - 34, y - 34, 214, 68)})
+
 func _draw_end_panel() -> void:
 	var a := clampf((end_timer - 0.35) * 4.0, 0.0, 1.0)
-	var r := Rect2(70, H * 0.5 - 220.0, W - 140, 470)
+	var won := sim.state == "won"
+	var r := Rect2(70, H * 0.5 - (270.0 if won else 220.0), W - 140, 570 if won else 470)
 	UI.panel(self, r, st, 0.95 * a)
 	var ink: Color = st.c.ink if st.id != "gece" else Color.WHITE
 	if sim.state == "won":
@@ -727,6 +772,8 @@ func _draw_end_panel() -> void:
 			UI.text_left(self, "+%d" % got, Vector2(W * 0.5 - 40, r.position.y + 296), 36, ink)
 			if bot == null and not bool(result.get("doubled", true)) and Platform.rewarded_available():
 				_btn("double", Rect2(W * 0.5 + 50, r.position.y + 254, 190, 64), I18n.t("double_reward"), true)
+		if bot == null or auto.has("ghost"):
+			_draw_goals(r, ink)
 		_btn("home", Rect2(r.position.x + 30, r.end.y - 130, 140, 100), "", false, "home")
 		_btn("share", Rect2(r.position.x + 190, r.end.y - 130, 140, 100), "", false, "share")
 		_btn("next", Rect2(r.position.x + 350, r.end.y - 130, r.size.x - 380, 100), "", true, "next")

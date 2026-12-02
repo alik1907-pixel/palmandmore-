@@ -1546,6 +1546,23 @@
       "zh": "你的气球想你了。礼物和新关卡在等你！",
       "vi": "Bóng bay nhớ bạn rồi. Quà và màn mới đang chờ!",
       "th": "ลูกโป่งคิดถึงคุณ ของขวัญและด่านใหม่รออยู่!"
+    },
+    "chest": {
+      "tr": "Sandık",
+      "en": "Chest",
+      "es": "Cofre",
+      "pt": "Baú",
+      "id": "Peti",
+      "hi": "संदूक",
+      "de": "Truhe",
+      "ja": "宝箱",
+      "fr": "Coffre",
+      "it": "Forziere",
+      "ru": "Сундук",
+      "ko": "상자",
+      "zh": "宝箱",
+      "vi": "Rương",
+      "th": "หีบ"
     }
   }
 }

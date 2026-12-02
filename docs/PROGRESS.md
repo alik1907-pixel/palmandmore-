@@ -68,7 +68,8 @@ Kod, içerik, mağaza materyali ve yayın paketi hazır. Kalan işlerin hepsi ya
 - **Bulunan ve düzeltilen:** 20:9 telefonlarda alt boş şerit + sıkışık menü (D31); çentik altında kalan üst düğmeler (D31); İngilizce öne çıkan görselde kesik slogan (D34); aynalı turda tekrar "YENİ" şeridi; günlük kuyuda asist turun rekor sayılması.
 - **Doğrulanan:** Android 16 geri hareketi (Godot OnBackPressedDispatcher kullanıyor), 64-bit kütüphaneler 16 KB hizalı, hedef API 36, AAB imzalı, 83 MB (< 150 MB).
 - **Eklenen:** günlük hatırlatma bildirimi (D32), en iyi turun hayaletiyle yarış (D33), 15 dilde ekran görüntüsü + öne çıkan görsel (D34), `scripts/preflight.py`.
-- Testler 35/35, selftest, fuzz 0 hata.
+- Testler 36/36, selftest ve fuzz (16:9 ve 20:9 + çentik) 0 hata.
+- 2026-12-02: kilometre taşı sandığı + "sıradaki balon" hedefi (D35); yüzen yazı balonun yüzünü kapatmıyor.
 
 ## Bilinen eksikler ve riskler
 - Bot ≠ insan: ilk 9 bölüm botlara göre kolay; gerçek veriyle ayarlanacak.
