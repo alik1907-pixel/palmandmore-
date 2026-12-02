@@ -4,7 +4,7 @@
 
 usage: store_shots.py <frames_dir> <out_dir>
   <frames_dir>/<lang>_<shot>/fNNNNNNNN.png  (see SHOTS for the capture each needs)
-  writes <out_dir>/<lang>/01.png .. 08.png
+  writes <out_dir>/<lang>/01.jpg .. 08.jpg (Play accepts JPEG; ~6× smaller than PNG here)
 
 Captures (every lang in LANGS):
   capture.sh D/<lang>_l2    420 30 lang L autoplay 2 1.0 2 1
@@ -123,6 +123,24 @@ def caption_font(text: str, lang: str) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(path, size, index=idx)
 
 
+def draw_thai(d: ImageDraw.ImageDraw, text: str, thai: ImageFont.FreeTypeFont, fill) -> None:
+    """Noto Sans Thai has no Latin digits/punctuation: draw script runs, Latin in Inter."""
+    latin = ImageFont.truetype(FONT, int(thai.size * 0.92))
+    runs = []
+    for ch in text:
+        is_thai = "\u0e00" <= ch <= "\u0e7f" or ch == " "
+        font = thai if is_thai else latin
+        if runs and runs[-1][1] is font:
+            runs[-1][0] += ch
+        else:
+            runs.append([ch, font])
+    total = sum(f.getlength(t) for t, f in runs)
+    x = W / 2 - total / 2
+    for t, f in runs:
+        d.text((x, 180), t, font=f, fill=fill, anchor="lm")
+        x += f.getlength(t)
+
+
 def compose(frame_path: str, style: str, text: str, lang: str = "en") -> Image.Image:
     img = Image.new("RGB", (W, H), BG[style])
     x, y, w, h = SHOT
@@ -135,7 +153,10 @@ def compose(frame_path: str, style: str, text: str, lang: str = "en") -> Image.I
     img.paste(shot, (x, y), mask)
     d = ImageDraw.Draw(img)
     f = caption_font(text, lang)
-    d.text((W / 2, 180), text, font=f, fill=INK[style], anchor="mm")
+    if lang == "th":
+        draw_thai(d, text, f, INK[style])
+    else:
+        d.text((W / 2, 180), text, font=f, fill=INK[style], anchor="mm")
     return img
 
 
@@ -148,7 +169,7 @@ def main() -> None:
         os.makedirs(os.path.join(out, lang), exist_ok=True)
         for i, (cap, idx, style, key) in enumerate(SHOTS, 1):
             src = os.path.join(frames, f"{lang}_{cap}", f"f{idx:08d}.png")
-            compose(src, style, caps[key], lang).save(os.path.join(out, lang, f"{i:02d}.png"), optimize=True)
+            compose(src, style, caps[key], lang).save(os.path.join(out, lang, f"{i:02d}.jpg"), quality=92, optimize=True, subsampling=0)
             print("ok", lang, i, caps[key])
 
 

@@ -102,7 +102,7 @@ def check_listing_assets() -> None:
     langs = json.load(open(os.path.join(GAME, "data", "i18n.json")))["_langs"]
     shots = os.path.join(ROOT, "media", "store", "screens")
     for lang in langs:
-        n = len(glob.glob(os.path.join(shots, lang, "*.png")))
+        n = len(glob.glob(os.path.join(shots, lang, "*.jpg")) + glob.glob(os.path.join(shots, lang, "*.png")))
         feat = os.path.exists(os.path.join(ROOT, "media", "store", f"feature_{lang}.png"))
         status = "PASS" if n >= 2 and feat else ("WARN" if lang not in ("tr", "en") else "FAIL")
         report(status, f"store graphics [{lang}]", f"{n} screenshots, feature graphic {'yes' if feat else 'no'}")

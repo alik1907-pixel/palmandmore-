@@ -2,7 +2,7 @@
 
 Sınırlar: başlık ≤ 30, kısa açıklama ≤ 80, uzun açıklama ≤ 4000 karakter.
 **ASO notu:** Anahtar kelimeler mekaniği tarif eden terimlerden seçildi (balloon, inflate, squeeze, one tap, physics, puzzle, daily). Gerçek arama hacmi bir ASO aracıyla ölçülmedi: DOĞRULANMADI. Yayından 2 hafta sonra Play Console arama terimleri raporuyla güncellenecek.
-Görseller: `media/store/` (ikon 512, öne çıkan görsel 1024x500 tr/en, 8 ekran görüntüsü tr/en, 30 sn tanıtım videosu tr/en; video YouTube'a yüklenip link olarak girilir).
+Görseller: `media/store/`: ikon 512; **15 dilin her biri için** öne çıkan görsel 1024x500 (`feature_<dil>.png`) ve 8 ekran görüntüsü (`screens/<dil>/01–08.jpg`, oyun o dilde kaydedildi); 30 sn tanıtım videosu tr/en (YouTube'a yüklenip link olarak girilir; diğer diller EN videoyu kullanır). Yeniden üretim: `scripts/store_shots.py`, `scripts/feature_graphic.py`, `scripts/promo.py`.
 
 ---
 ## TR (varsayılan)
