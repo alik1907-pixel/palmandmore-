@@ -38,6 +38,8 @@ Tek tuşla şişip sönen jöle bir balonu dikenli, rüzgârlı, daracık bir ku
 | Jeton (yolda + riskli) | 1 (ipucu 2'de) | İsteğe bağlı risk/ödül: dikene yakın jeton = cesaret |
 | Kayan diken çubuğu | 51 (tanıtım bölümü) | Zamanlama: küçül, bekle, açıklıkta yüksel |
 | Yukarı rüzgâr (baca) | 57 (tanıtım bölümü) | Ters sezgi: küçülünce yükselmek |
+| Dikenli çene (iki kayan çubuk) | 71 (tanıtım bölümü) | Zamanlama: ortada kapanan çeneyi beklemek |
+| Aşağı rüzgâr | 91 (tanıtım bölümü) | Risk: itmek için şişir, kırmızıya kaçma |
 
 ## 5. Döngüler
 - **Çekirdek (30 sn):** bölüm → başarı/patlama → anında yeniden (≤ 0,5 sn) veya sonraki bölüm.
@@ -96,6 +98,11 @@ Tek tuşla şişip sönen jöle bir balonu dikenli, rüzgârlı, daracık bir ku
 - **Bölüm içi jetonlar (D27):** her kapının ardında yol jetonu, dikenli huni kenarında riskli jeton, rüzgârda ve kayan çubuk yolunda jeton. Her biri bitişte +2; patlarsan sayılmaz. HUD'da "3/9" sayacı. Bölümü %100 toplamak ikinci bir hedef (3★ hızla çelişebilir → strateji seçimi).
 - **Günlük hediye takvimi (D28):** 7 gün (20→150 jeton), 7. gün seri koruyucu. Gün kaçırınca sıfırlanmaz. 3. bölümden sonra açılır, günde bir kez kendiliğinden gösterilir.
 - **Seri koruyucu (D28):** günlük kuyuyu kaçırdığın her gün için bir koruyucu harcanır; en fazla 2 tutulur; 400 jeton ya da 7. gün hediyesi.
+
+## 17. Uzun vadeli hedefler (D35, D37)
+- Her 5 yeni bölümde sandık; sonuç panelinde "sıradaki balon" jeton çubuğu.
+- Başarımlar: 7 kademeli hedef (bölüm, yıldız, 3★, seri, jeton, balon, sandık), kademe başına jeton.
+- Hayaletle yarış (D33), günlük hatırlatma (D32).
 
 ## 16. İlk deneyim ve cila (D29)
 - İlk açılış doğrudan 1. bölüm (menü yok); ekran geçişlerinde yumuşak karartma.
