@@ -291,6 +291,14 @@ func _selftest() -> void:
 		print("SELFTEST ", steps[-1])
 		notification(NOTIFICATION_WM_GO_BACK_REQUEST)   # back closes the panel
 		await get_tree().create_timer(0.2).timeout
+	await _tap_id("missions")                      # missions → achievements → back → back
+	await _tap_id("achievements")
+	steps.append("achievements:%s" % (screen.get("open_panel") == "achievements"))
+	notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await get_tree().create_timer(0.2).timeout
+	steps.append("ach_back:%s" % (screen.get("open_panel") == "missions"))
+	notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+	await get_tree().create_timer(0.2).timeout
 	await _tap_id("skins")                         # shop paging + two-tap purchase guard
 	await _tap_id("skins_next")
 	steps.append("skins_page:%s" % (screen.get("skins_page") == 1))

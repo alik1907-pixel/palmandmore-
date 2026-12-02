@@ -56,6 +56,9 @@ func go_back() -> bool:
 	if open_panel == "lang":
 		open_panel = "settings"
 		return true
+	if open_panel == "achievements":
+		open_panel = "missions"
+		return true
 	if open_panel != "":
 		open_panel = ""
 		return true
@@ -160,6 +163,12 @@ func _on_button(id: String) -> void:
 				pending_buy = ""
 				_toast(I18n.t("not_enough"))
 		return
+	if id.begins_with("ach:"):
+		var got2 := Profile.claim_ach(id.substr(4))
+		if got2 > 0:
+			sfx.play("win", 1.15)
+			_toast("+%d" % got2)
+		return
 	if id.begins_with("claim:"):
 		var got := Profile.claim_mission(int(id.substr(6)))
 		if got > 0:
@@ -198,7 +207,7 @@ func _on_button(id: String) -> void:
 			else:
 				pending_buy = ""
 				_toast(I18n.t("not_enough"))
-		"skins", "themes", "settings", "missions", "gift":
+		"skins", "themes", "settings", "missions", "gift", "achievements":
 			open_panel = id
 			pending_buy = ""
 		"claim_bonus":
@@ -319,7 +328,7 @@ func _draw() -> void:
 		_btn(ids[i], Rect2(cx - 56, 1172 + by, 112, 84), "", false)
 		UI.icon(self, icons[ids[i]], Vector2(cx, 1214 + by - (4 if ids[i] == "skins" else 0)), 26.0, Color.WHITE)
 		if ids[i] == "missions":
-			var badge := Profile.claimable_count()
+			var badge := Profile.claimable_count() + Profile.ach_claimable_count()
 			if badge > 0:
 				draw_circle(Vector2(cx + 44, 1178 + by), 18.0, Color("e8553e"))
 				UI.text_center(self, str(badge), Vector2(cx + 44, 1188 + by), 24, Color.WHITE, 40.0)
@@ -330,6 +339,7 @@ func _draw() -> void:
 			"skins": _draw_skins(st)
 			"missions": _draw_missions(st)
 			"gift": _draw_gift(st)
+			"achievements": _draw_achievements(st)
 			"notify": _draw_notify(st)
 			"themes": _draw_themes(st)
 			"settings": _draw_settings(st)
@@ -546,6 +556,12 @@ func _draw_missions(st: ArtStyle) -> void:
 		_btn("claim_bonus", Rect2(r.position.x + 60, by, r.size.x - 120, 84), I18n.t("all_done_bonus") % Profile.MISSION_BONUS, true)
 	else:
 		UI.text_center(self, I18n.t("all_done_bonus") % Profile.MISSION_BONUS, Vector2(W * 0.5, by + 50), 26, Color(ink, 0.55), r.size.x - 80.0)
+	var ab := Rect2(r.position.x + 60, by + 104, r.size.x - 120, 72)
+	_btn("achievements", ab, I18n.t("achievements"), false)
+	var an := Profile.ach_claimable_count()
+	if an > 0:
+		draw_circle(Vector2(ab.end.x - 10, ab.position.y + 8), 18.0, Color("e8553e"))
+		UI.text_center(self, str(an), Vector2(ab.end.x - 10, ab.position.y + 18), 24, Color.WHITE, 40.0)
 	var secs_left := 86400 - int(fposmod(Time.get_unix_time_from_system() + float(Time.get_time_zone_from_system().bias) * 60.0, 86400.0))
 	UI.text_center(self, I18n.t("new_missions_in") % maxi(1, ceili(secs_left / 3600.0)), Vector2(W * 0.5, r.end.y - 40), 24, Color(ink, 0.6), r.size.x - 80.0)
 
@@ -609,3 +625,36 @@ func _draw_notify(st: ArtStyle) -> void:
 	UI.text_wrap(self, I18n.t("notif_ask_body"), r.position + Vector2(40, 250), r.size.x - 80, 26, Color(ink, 0.75))
 	_btn("notif_yes", Rect2(r.position.x + 40, r.end.y - 190, r.size.x - 80, 84), I18n.t("notif_yes"), true)
 	_btn("notif_no", Rect2(r.position.x + 40, r.end.y - 96, r.size.x - 80, 70), I18n.t("notif_no"), false)
+
+func _draw_achievements(st: ArtStyle) -> void:
+	var r := _panel_frame(st, I18n.t("achievements"))
+	var ink: Color = st.c.ink if st.id != "gece" else Color.WHITE
+	var ids := Profile.ACH.keys()
+	var step := 118.0
+	for i in ids.size():
+		var id: String = ids[i]
+		var row := Rect2(r.position.x + 24, r.position.y + 120 + i * step, r.size.x - 48, step - 12)
+		UI._round_rect(self, row, 20.0, Color(0, 0, 0, 0.06))
+		var tiers: Array = Profile.ACH[id]
+		var done := Profile.ach_complete(id)
+		var target := Profile.ach_target(id)
+		var value := Profile.ach_value(id)
+		UI.text_left(self, I18n.t("ach_" + id) % target, row.position + Vector2(20, 40), 26, ink, row.size.x - 220.0)
+		for k in tiers.size():           # tier pips
+			draw_circle(row.position + Vector2(28 + k * 22, 64), 7.0, st.c.finish if k < Profile.ach_tier(id) else Color(ink, 0.18))
+		var bar := Rect2(row.position + Vector2(20 + tiers.size() * 22 + 14, 56), Vector2(row.size.x - 260 - tiers.size() * 22, 16))
+		UI._round_rect(self, bar, 8.0, Color(ink, 0.15))
+		var k01 := 1.0 if done else clampf(float(value) / maxf(float(target), 1.0), 0.0, 1.0)
+		if k01 > 0.0:
+			UI._round_rect(self, Rect2(bar.position, Vector2(maxf(bar.size.x * k01, 16.0), 16)), 8.0, st.c.finish)
+		UI.text_left(self, "%d / %d" % [mini(value, target), target], row.position + Vector2(20, 96), 20, Color(ink, 0.6), 220.0)
+		var br := Rect2(row.end.x - 180, row.position.y + 18, 164, 70)
+		if done:
+			UI.text_center(self, "✓", br.get_center() + Vector2(0, 14), 44, st.c.finish)
+		elif Profile.ach_claimable(id):
+			_btn("ach:" + id, br, "", true)
+			UI.icon(self, "coin", br.position + Vector2(34, 35), 15.0, Color.WHITE)
+			UI.text_left(self, "+%d" % int(Profile.ACH_REWARD[mini(Profile.ach_tier(id), Profile.ACH_REWARD.size() - 1)]), br.position + Vector2(56, 46), 28, Color.WHITE, 100.0)
+		else:
+			UI.icon(self, "coin", br.position + Vector2(34, 35), 15.0, Color.WHITE)
+			UI.text_left(self, "+%d" % int(Profile.ACH_REWARD[mini(Profile.ach_tier(id), Profile.ACH_REWARD.size() - 1)]), br.position + Vector2(56, 46), 28, Color(ink, 0.55), 100.0)

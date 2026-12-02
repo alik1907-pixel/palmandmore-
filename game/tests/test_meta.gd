@@ -298,3 +298,26 @@ func test_milestone_chest_and_next_goal() -> void:
 	p.data.owned_skins.append("mint")
 	assert_true(p.next_goal_skin() != "mint")
 	p.free()
+
+func test_achievements_tiers_and_rewards() -> void:
+	var p := _profile()
+	p.data.chests = 0
+	assert_eq(p.ach_claimable_count(), 0, "fresh profile has nothing to claim")
+	for lvl in range(1, 11):
+		p.record_level(lvl, 3, 10.0)
+	assert_true(p.ach_claimable("levels"), "10 levels → first tier")
+	assert_true(p.ach_claimable("three"), "10 three-star levels")
+	var c0: int = p.data.coins
+	assert_eq(p.claim_ach("levels"), 50)
+	assert_eq(int(p.data.coins), c0 + 50)
+	assert_eq(p.claim_ach("levels"), 0, "next tier (50) not reached")
+	assert_eq(p.ach_target("levels"), 50)
+	p.data.best_streak = 200
+	var total := 0
+	while p.ach_claimable("streak"):
+		total += p.claim_ach("streak")
+	assert_true(p.ach_complete("streak"), "all streak tiers")
+	assert_eq(total, 50 + 100 + 200 + 300)
+	for id in p.ACH:
+		assert_true(I18n.t("ach_" + id).contains("%d"), "text for " + id)
+	p.free()

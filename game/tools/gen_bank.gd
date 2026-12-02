@@ -39,12 +39,14 @@ func _save(out: String, res: Array) -> void:
 	f.close()
 
 ## New elements arrive one at a time, each with a teaching level first.
-const INTROS := {0: "mover", 6: "updraft"}
+const INTROS := {0: "mover", 6: "updraft", 20: "jaws", 40: "downdraft"}
 
 static func allowed(k: int) -> Array:
 	var out: Array = []
 	if k >= 1: out.append("mover")
 	if k >= 7: out.append("updraft")
+	if k >= 21: out.append("jaws")
+	if k >= 41: out.append("downdraft")
 	return out
 
 static func difficulty(k: int) -> float:

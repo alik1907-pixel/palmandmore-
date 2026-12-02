@@ -6,7 +6,7 @@ extends RefCounted
 ## expert planner and a mixed-skill bot population before it is shipped.
 
 ## allow: which of the newer modules may appear (bank introduces them one by one)
-static func generate(seed_v: int, d: float, allow: Array = ["mover", "updraft"]) -> Dictionary:
+static func generate(seed_v: int, d: float, allow: Array = ["mover", "updraft", "jaws", "downdraft"]) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
 	var rows: Array = [{"type": "gate", "x": 360, "gap": int(lerpf(160.0, 130.0, d)), "space": 250}]
@@ -22,6 +22,8 @@ static func generate(seed_v: int, d: float, allow: Array = ["mover", "updraft"])
 			"crosswind": lerpf(0.0, 0.6, d),
 			"mover": lerpf(0.5, 0.9, d) if allow.has("mover") else 0.0,
 			"updraft": lerpf(0.5, 0.8, d) if allow.has("updraft") else 0.0,
+			"jaws": lerpf(0.4, 0.8, d) if allow.has("jaws") else 0.0,
+			"downdraft": lerpf(0.4, 0.7, d) if allow.has("downdraft") else 0.0,
 		}
 		var kind := _pick(rng, w)
 		match kind:
@@ -71,6 +73,16 @@ static func generate(seed_v: int, d: float, allow: Array = ["mover", "updraft"])
 				var throat := int(lerpf(120.0, 180.0, d))
 				rows.append({"type": "gate", "x": int(x), "gap": gap, "space": 400, "throat": throat})
 				rows.append({"type": "wind", "up": int(lerpf(820.0, 760.0, d)), "space": 110, "overlap": throat + 190})
+			"jaws":
+				# two spike bars close from both walls and reopen: wait, then rise through
+				rows.append({"type": "gate", "x": 360, "gap": int(lerpf(160.0, 140.0, d)), "space": 380})
+				rows.append_array(_jaws(int(lerpf(240.0, 200.0, d)), snappedf(rng.randf() * TAU, 0.01), 250))
+				rows.append({"type": "gate", "x": 360, "gap": int(lerpf(150.0, 130.0, d)), "space": 250})
+				x = 360.0
+			"downdraft":
+				# air pushes down: inflate to climb through it, but not into the red
+				rows.append({"type": "wind", "up": -int(lerpf(380.0, 520.0, d)), "space": int(lerpf(240.0, 300.0, d))})
+				rows.append({"type": "gate", "x": int(x), "gap": int(lerpf(150.0, 128.0, d)), "space": 150})
 			"crosswind":
 				# Ters Rüzgâr pattern: two opposing winds before an offset gate
 				var nx3 := _shift_target(rng, x)
@@ -95,6 +107,14 @@ static func intro(kind: String) -> Dictionary:
 			rows.append({"type": "mover", "len": 140, "x0": -30, "x1": 750, "period": 280, "phase": 0.0, "space": 250})
 			rows.append({"type": "gate", "x": 360, "gap": 155, "space": 250})
 			rows.append({"type": "gate", "x": 360, "gap": 150, "space": 350})
+		"jaws":
+			rows.append({"type": "gate", "x": 360, "gap": 155, "space": 380})
+			rows.append_array(_jaws(260, 0.0, 250))
+			rows.append({"type": "gate", "x": 360, "gap": 150, "space": 350})
+		"downdraft":
+			rows.append({"type": "wind", "up": -360, "space": 240})
+			rows.append({"type": "gate", "x": 360, "gap": 150, "space": 150})
+			rows.append({"type": "gate", "x": 360, "gap": 150, "space": 350})
 		"updraft":
 			rows.append({"type": "gate", "x": 360, "gap": 108, "space": 400, "throat": 100})
 			rows.append({"type": "wind", "up": 820, "space": 110, "overlap": 290})
@@ -102,6 +122,14 @@ static func intro(kind: String) -> Dictionary:
 			rows.append({"type": "gate", "x": 360, "gap": 100, "space": 400, "throat": 140})
 			rows.append({"type": "wind", "up": 800, "space": 110, "overlap": 330})
 	return {"name": "", "rows": rows, "hint": kind, "difficulty": 0.3, "intro": kind}
+
+## Two sliding bars that meet in the middle (left closes while right closes).
+static func _jaws(period: int, phase: float, space: int) -> Array:
+	var l := 330
+	return [
+		{"type": "mover", "len": l, "x0": 40 - l, "x1": 364, "period": period, "phase": phase, "space": space},
+		{"type": "mover", "len": l, "x0": 356, "x1": 680 + l, "period": period, "phase": phase + PI, "space": 0},
+	]
 
 static func _shift_target(rng: RandomNumberGenerator, x: float) -> float:
 	var nx := x

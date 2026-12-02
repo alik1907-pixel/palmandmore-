@@ -501,10 +501,16 @@ func _draw_winds(off: Vector2) -> void:
 		draw_rect(Rect2(r.position + off, r.size), Color(st.c.wind, 0.06))
 	for s in wind_streaks:
 		var world := Vector2(s.x, s.y + cam_y)
-		if _updraft_at(world) > 0.0:
+		var up := _updraft_at(world)
+		if up > 0.0:
 			var yy := fposmod(s.y - t_anim * 420.0, H)     # streaks rising
 			if _updraft_at(Vector2(s.x, yy + cam_y)) > 0.0:
 				draw_line(Vector2(s.x, yy), Vector2(s.x, yy + 40.0), Color(st.c.wind, 0.5), 3.0)
+			continue
+		if up < 0.0:
+			var yd := fposmod(s.y + t_anim * 300.0, H)     # chevrons falling: air pushes down
+			if _updraft_at(Vector2(s.x, yd + cam_y)) < 0.0:
+				draw_polyline(PackedVector2Array([Vector2(s.x - 12, yd), Vector2(s.x, yd + 12), Vector2(s.x + 12, yd)]), Color(st.c.hot, 0.45), 3.0)
 			continue
 		var wv := _wind_at(world)
 		if wv == 0.0:
@@ -512,9 +518,9 @@ func _draw_winds(off: Vector2) -> void:
 		var d := signf(wv)
 		draw_line(Vector2(s.x, s.y), Vector2(s.x - d * 46.0, s.y), Color(st.c.wind, 0.45), 3.0)
 
-func _updraft_at(p: Vector2) -> float:
+func _updraft_at(p: Vector2) -> float:      # > 0 updraft, < 0 downdraft
 	for w in sim.winds:
-		if float(w.get("up", 0.0)) > 0.0 and (w.rect as Rect2).has_point(p):
+		if float(w.get("up", 0.0)) != 0.0 and (w.rect as Rect2).has_point(p):
 			return float(w.up)
 	return 0.0
 
@@ -637,7 +643,9 @@ func _draw_hints() -> void:
 		var at := Vector2(W * 0.5, H * 0.82)
 		draw_circle(at + Vector2(-70 + sin(t_anim * 40.0) * 3.0, 0), 34.0, Color(st.c.hot, pulse))
 		_draw_hand(at + Vector2(60, -10), false, pulse)
-	elif hint == "mover":
+	elif hint == "downdraft" and _updraft_at(sim.center()) < 0.0 and not holding:
+		_draw_hand(Vector2(W * 0.5, H * 0.8), true, pulse)
+	elif hint == "mover" or hint == "jaws":
 		# shrink and wait while the sliding bar is above you
 		var c := sim.center()
 		for i in sim.movers.size():

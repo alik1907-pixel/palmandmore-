@@ -39,6 +39,7 @@ func _defaults() -> Dictionary:
 		"missions": {"day": -1, "list": [], "bonus_claimed": false},
 		"gift": {"day": -1, "idx": -1},   # last claimed calendar-gift day + its slot (0..6)
 		"freezes": 0,                     # streak freezes held
+		"ach": {},                        # achievement id -> tiers claimed
 		"chests": -1,                     # milestone chests opened (-1 = set from progress on load)
 		"ghosts": {},                     # "L12"/"D20450" -> base64 inputs of the best run (LRU, GHOST_KEEP)
 	}
@@ -393,3 +394,64 @@ func next_goal_skin() -> String:
 		if not data.owned_skins.has(k) and (best == "" or int(Skins.SHOP[k].price) < int(Skins.SHOP[best].price)):
 			best = k
 	return best
+
+# ------------------------------------------------------------- achievements (long-term goals)
+## Tiered goals derived from existing progress (no extra tracking needed);
+## each tier pays coins once, claimed from the missions panel.
+const ACH := {
+	"levels": [10, 50, 100, 250, 500, 1000],
+	"stars": [30, 150, 450, 1200],
+	"three": [10, 50, 200, 500],
+	"streak": [3, 7, 30, 100],
+	"coins": [1000, 10000, 50000],
+	"skins": [5, 12, 22],
+	"chests": [5, 20, 60],
+}
+const ACH_REWARD := [50, 100, 200, 300, 500, 1000]
+
+func ach_value(id: String) -> int:
+	match id:
+		"levels": return levels_cleared()
+		"stars": return total_stars()
+		"three":
+			var n := 0
+			for k in data.stars:
+				if int(data.stars[k]) >= 3:
+					n += 1
+			return n
+		"streak": return int(data.best_streak)
+		"coins": return int(data.get("coins_earned", 0))
+		"skins": return (data.owned_skins as Array).size()
+		"chests": return maxi(int(data.get("chests", 0)), 0)
+	return 0
+
+func ach_tier(id: String) -> int:
+	return int((data.get("ach", {}) as Dictionary).get(id, 0))
+
+func ach_target(id: String) -> int:
+	var tiers: Array = ACH[id]
+	return int(tiers[mini(ach_tier(id), tiers.size() - 1)])
+
+func ach_complete(id: String) -> bool:
+	return ach_tier(id) >= (ACH[id] as Array).size()
+
+func ach_claimable(id: String) -> bool:
+	return not ach_complete(id) and ach_value(id) >= ach_target(id)
+
+func claim_ach(id: String) -> int:
+	if not ach_claimable(id):
+		return 0
+	var reward := int(ACH_REWARD[mini(ach_tier(id), ACH_REWARD.size() - 1)])
+	if not data.has("ach"):
+		data.ach = {}
+	data.ach[id] = ach_tier(id) + 1
+	add_coins(reward, "achievement")     # saves
+	_log("achievement", {"id": id, "tier": ach_tier(id)})
+	return reward
+
+func ach_claimable_count() -> int:
+	var n := 0
+	for id in ACH:
+		if ach_claimable(id):
+			n += 1
+	return n

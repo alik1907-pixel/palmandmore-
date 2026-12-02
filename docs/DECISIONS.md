@@ -165,3 +165,13 @@
 - Sonuç panelinde "sıradaki balon": henüz alınmamış en ucuz jetonlu balonun önizlemesi ve jeton çubuğu; yeterli jeton varsa parlar, dokununca mağaza açılır.
 - Amaç: her turun sonunda "bir bölüm daha" için somut, yakın bir hedef (hedef eğimi etkisi). Karanlık kalıp yok: zamanlayıcı, kaybetme cezası yok.
 - Ayrıca: "Sıkış!/Kıl payı!" yazısı balonun yüzünün üstüne biniyordu → balonun üstüne taşındı. Uzun ekran + çentikte selftest ve fuzz tekrarlandı (yeşil). Soğuk açılış masaüstünde ~0,9 sn.
+
+## D36 — İki yeni engel: dikenli çene ve aşağı rüzgâr · 2026-12-02
+- Uzun oynayan oyuncu için tazelik: 1000 bölüm aynı 8 modülle dönünce tekrar hissi doğuyor.
+- **Dikenli çene:** iki kayan diken çubuğu duvarlardan ortada buluşup geri çekilir; açılmayı bekle, sonra geç. Mevcut kayan diken (mover) ilkeliyle yapıldı → fizik/ayna/tekrar mantığı değişmedi.
+- **Aşağı rüzgâr:** balonu aşağı iter; geçmek için şişirmek gerekir ama kırmızıya (patlama) yaklaşma riski var. Aşağı düşen ok desenleriyle çiziliyor. Yukarı rüzgârın negatif hâli (simülasyon zaten destekliyordu).
+- Tanıtım bölümleri: 71 (çene), 91 (aşağı rüzgâr); öğeler tanıtımdan sonra karışıma girer. Tanıtımlar zayıf botlar dahil 6/6 çözülüyor. Banka yeniden üretildi; her bölüm yine uzman botla çözülüyor.
+
+## D37 — Başarımlar (uzun vadeli hedefler) · 2026-12-02
+- 7 kademeli hedef: bölüm (10→1000), yıldız (30→1200), 3★ bölüm (10→500), seri (3→100 gün), toplam jeton (1K→50K), balon (5→22), sandık (5→60). Her kademe bir kez jeton (50→1000).
+- Mevcut ilerlemeden hesaplanıyor (ek takip yok, güncellemede eski oyuncular kazandıklarını hemen alabiliyor). Görevler panelinden açılıyor; rozet sayısı görevlerle toplanıyor.
